@@ -94,6 +94,17 @@
     color: #74c0fc;
   }
   .ts-btn.secondary:active { transform: skewX(-10deg) scale(0.95); background: rgba(116, 192, 252, 0.28); }
+  .ts-version {
+    position: absolute;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    font-size: 11px;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.42);
+    pointer-events: none;
+  }
 
   /* 新手操作教學彈窗 */
   #tutorialModal {
@@ -697,6 +708,7 @@
     <button class="ts-btn primary" id="enterSelectBtn" type="button"><span>開始遊戲 ›</span></button>
     <button class="ts-btn secondary" id="openTutBtn" type="button"><span>操作教學</span></button>
   </div>
+  <div class="ts-version">v0.3</div>
 </div>
 
 <!-- 新手操作教學彈窗 -->
@@ -3699,7 +3711,16 @@ function updateTeamAI(p, mate, oppTeam, dt) {
         }
       }
 
-      // 小胖專屬起跳時機：只要球開始下落（vy > 60）且降到高度 300 以下、在前後合理範圍內就起跳
+      // 計算球落到該角色「理想空中擊球點」還需要幾秒
+      const idealHitY = Math.min(340, GROUND_Y - (p.derived.vertCm * PX_PER_CM * 0.85 + 108 * getHeightScale(p.heightCm)));
+      const dyHit = idealHitY - ball.y;
+      const discHit = ball.vy * ball.vy + 2 * BALL_GRAVITY * dyHit;
+      const timeToHit = discHit >= 0 ? (-ball.vy + Math.sqrt(discHit)) / BALL_GRAVITY : 99;
+
+      // 估算該角色起跳到達最高點所需的時間（約 0.42~0.55 秒）
+      const jumpRiseTime = Math.min(0.54, Math.max(0.32, Math.abs(p.derived.jumpVel) / GRAVITY));
+
+      // 小胖專屬起跳時機：維持站扣／低跳
       const readyToJump = isFatty
         ? (
             ball.vy > 60 &&
@@ -3708,9 +3729,12 @@ function updateTeamAI(p, mate, oppTeam, dt) {
             Math.abs(distToBall) <= 135
           )
         : (
-            ball.vy > -340 &&
-            ball.y < 390 &&
-            distToBall >= 45 &&
+            // 一般角色：等球開始接近下落、且「剩餘落下時間」對上「起跳上升時間」才跳，避免高球過早起跳
+            ball.vy > -120 &&
+            timeToHit <= jumpRiseTime + 0.08 &&
+            timeToHit >= -0.06 &&
+            ball.y < GROUND_Y - 110 &&
+            distToBall >= 35 &&
             distToBall <= 185
           );
 
