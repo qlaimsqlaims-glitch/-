@@ -363,11 +363,75 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
-  /* 底部：角色列 + 開始按鈕 */
+  /* 底部：等級分頁 + 角色列 + 開始按鈕 */
   .ss-bottom {
     position: relative; z-index: 2;
     display: flex; justify-content: space-between; align-items: stretch; gap: 12px;
     flex-shrink: 0;
+  }
+  .ss-roster-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+  }
+  #tierTabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  #tierTabs::-webkit-scrollbar { display: none; }
+  .tier-tab {
+    flex-shrink: 0;
+    padding: 3px 12px;
+    border-radius: 4px;
+    transform: skewX(-10deg);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 10.5px;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+  }
+  .tier-tab > span {
+    display: inline-block;
+    transform: skewX(10deg);
+  }
+  .tier-tab:active { transform: skewX(-10deg) scale(0.95); }
+  .tier-tab.active {
+    color: #0e1420;
+    border-color: transparent;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  }
+  .tier-tab[data-tier="S+"].active {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ffe066 100%);
+  }
+  .tier-tab[data-tier="S"].active {
+    background: linear-gradient(135deg, #ffe066 0%, #ffa94d 100%);
+  }
+  .tier-tab[data-tier="A+"].active {
+    background: linear-gradient(135deg, #da77f2 0%, #9775fa 100%);
+    color: #ffffff;
+  }
+  .tier-tab[data-tier="A"].active {
+    background: linear-gradient(135deg, #74c0fc 0%, #339af0 100%);
+  }
+  .tier-tab[data-tier="ALL"].active {
+    background: #ffffff;
+  }
+  .tier-count {
+    font-size: 9px;
+    opacity: 0.78;
+    margin-left: 3px;
   }
   #charGrid {
     display: flex;
@@ -376,7 +440,7 @@
     min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 4px 8px 6px;
+    padding: 3px 8px 4px;
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
     scrollbar-width: none; /* 隱藏捲軸讓畫面更像 The Spike */
@@ -717,7 +781,6 @@
 <!-- 角色大招過場影片 -->
 <div id="ultVideoOverlay">
   <video id="ultVideo" src="maddog_ult.mp4" playsinline webkit-playsinline preload="auto"></video>
-  <div class="ult-skip-tip">點擊畫面跳過</div>
 </div>
 
 <!-- 豎屏阻擋提示 -->
@@ -804,7 +867,10 @@
   </div>
 
   <div class="ss-bottom">
-    <div id="charGrid"></div>
+    <div class="ss-roster-wrap">
+      <div id="tierTabs"></div>
+      <div id="charGrid"></div>
+    </div>
     <button id="startBtn" type="button">選擇對手 ›</button>
   </div>
 </div>
@@ -925,6 +991,7 @@
 // ==================== 1. 強化球場聲學引擎（支援匯入真實錄音檔） ====================
 let audioCtx = null;
 let masterBus = null;
+let bgmBus = null;
 let reverbSend = null;
 let noiseBuffer = null;
 let sfxEnabled = true;
@@ -991,25 +1058,30 @@ function unlockAudio() {
       audioCtx = new AC();
 
       const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -11;
-      comp.knee.value = 14;
-      comp.ratio.value = 5.5;
-      comp.attack.value = 0.002;
-      comp.release.value = 0.11;
+      comp.threshold.value = -14;
+      comp.knee.value = 10;
+      comp.ratio.value = 7.5;
+      comp.attack.value = 0.0015;
+      comp.release.value = 0.09;
 
       masterBus = audioCtx.createGain();
-      masterBus.gain.value = 1.0;
+      masterBus.gain.value = 1.05;
       masterBus.connect(comp);
       comp.connect(audioCtx.destination);
+
+      // 獨立 BGM 通道，讓暴扣／音爆時可以瞬間壓低音樂凸顯打擊感
+      bgmBus = audioCtx.createGain();
+      bgmBus.gain.value = 0.85;
+      bgmBus.connect(masterBus);
 
       const convolver = audioCtx.createConvolver();
       convolver.buffer = createGymReverbIR(audioCtx);
       const revLP = audioCtx.createBiquadFilter();
-      revLP.type = 'lowpass'; revLP.frequency.value = 3400;
+      revLP.type = 'lowpass'; revLP.frequency.value = 3800;
       const revHP = audioCtx.createBiquadFilter();
-      revHP.type = 'highpass'; revHP.frequency.value = 150;
+      revHP.type = 'highpass'; revHP.frequency.value = 140;
       reverbSend = audioCtx.createGain();
-      reverbSend.gain.value = 0.48;
+      reverbSend.gain.value = 0.52;
       reverbSend.connect(convolver);
       convolver.connect(revHP);
       revHP.connect(revLP);
@@ -1023,6 +1095,20 @@ function unlockAudio() {
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
+  } catch (_) {}
+}
+
+// The Spike 風格重擊壓音：暴扣或音爆瞬間把 BGM 壓低再彈回
+function duckBgm(depth = 0.22, holdSec = 0.09, recoverSec = 0.38) {
+  if (!audioCtx || !bgmBus) return;
+  try {
+    const now = audioCtx.currentTime;
+    const minGain = Math.max(0.06, Math.min(0.85, depth));
+    bgmBus.gain.cancelScheduledValues(now);
+    bgmBus.gain.setValueAtTime(bgmBus.gain.value, now);
+    bgmBus.gain.linearRampToValueAtTime(minGain, now + 0.012);
+    bgmBus.gain.setValueAtTime(minGain, now + 0.012 + holdSec);
+    bgmBus.gain.exponentialRampToValueAtTime(0.85, now + 0.012 + holdSec + recoverSec);
   } catch (_) {}
 }
 
@@ -1153,29 +1239,44 @@ const sfx = {
   },
   spike(kmh, isVertical = false, worldX = NET_X, isJumpServe = false) {
     if (!sfxEnabled || !audioCtx) return;
-    const pwr = Math.max(0.35, Math.min(1.65, (kmh - 50) / 70));
+    const pwr = Math.max(0.35, Math.min(1.75, (kmh - 48) / 68));
+    const isHeavy = kmh >= 92 || isVertical || isJumpServe;
+    const isMonster = kmh >= 110;
+
+    // 重扣瞬間壓低 BGM，製造 The Spike 招牌的「抽離＋轟炸」張力
+    if (isMonster) duckBgm(0.14, 0.12, 0.45);
+    else if (isHeavy) duckBgm(0.28, 0.08, 0.32);
+
     if (customBuffers.spike) {
-      playCustomBuffer(customBuffers.spike, 0.85 + pwr * 0.25, 0.90 + pwr * 0.14, worldX, 0.42);
+      playCustomBuffer(customBuffers.spike, 0.88 + pwr * 0.25, 0.90 + pwr * 0.14, worldX, 0.45);
       return;
     }
-    // 1. The Spike 招牌超脆「啪！」皮革鞭打高頻爆裂聲
-    playNoiseBurst(0.015 + pwr * 0.006, 4600 + pwr * 900, 0.65 + pwr * 0.35, {
-      endFreq: 1850, q: 1.4, attack: 0.0003, drive: 3.2, x: worldX, reverb: 0.85
+
+    // 1. 極短瞬態「啪！」高頻鞭打爆裂聲（模擬手掌抽打皮球瞬間）
+    playNoiseBurst(0.012 + pwr * 0.004, 5400 + pwr * 1100, 0.78 + pwr * 0.32, {
+      endFreq: 2100, q: 1.6, attack: 0.0002, drive: 3.8, x: worldX, reverb: 0.82
     });
-    // 2. 中頻結實肉掌撞擊感
-    playNoiseBurst(0.036 + pwr * 0.018, 1650, 0.52 + pwr * 0.30, {
-      endFreq: 560, q: 0.9, attack: 0.0006, drive: 2.8, x: worldX, reverb: 0.90
+    // 2. 中頻厚實撞擊層
+    playNoiseBurst(0.032 + pwr * 0.016, 1580, 0.58 + pwr * 0.28, {
+      endFreq: 480, q: 0.85, attack: 0.0005, drive: 3.2, x: worldX, reverb: 0.88
     });
-    // 3. 球體共鳴 + 炸裂次低音 (Sub-bass punch)
-    playBallBody([
-      { f0: 245 + pwr * 22, f1: 155, dur: 0.11 + pwr * 0.04, amp: 0.72 },
-      { f0: 410 + pwr * 25, f1: 310, dur: 0.072, amp: 0.46 },
-      { f0: 118, f1: 42, dur: 0.18 + pwr * 0.06, amp: 0.78 + (isVertical || isJumpServe ? 0.32 : 0.12) }
-    ], 0.74 + pwr * 0.32, worldX, 0.88, 3.4 + pwr * 1.2);
-    // 4. 體育館對面牆壁的明顯回音
-    const echoGain = 0.24 + pwr * 0.16;
-    playNoiseBurst(0.075, 1250, echoGain, { delay: 0.088, endFreq: 490, q: 1.0, x: worldX, reverb: 0.95 });
-    playNoiseBurst(0.11, 820, echoGain * 0.65, { delay: 0.19, endFreq: 320, q: 0.9, x: worldX, reverb: 1.0 });
+    // 3. 球體共鳴 + 炸裂次低音下潛 (Sub-drop)
+    const bodyModes = [
+      { f0: 260 + pwr * 24, f1: 145, dur: 0.10 + pwr * 0.03, amp: 0.72 },
+      { f0: 430 + pwr * 26, f1: 290, dur: 0.065, amp: 0.48 },
+      { f0: 132, f1: 34, dur: 0.20 + pwr * 0.08, amp: 0.88 + (isHeavy ? 0.34 : 0.10) }
+    ];
+    if (isMonster) {
+      // 110+ km/h 怪物暴扣：額外疊加超低頻空氣轟鳴與撕裂聲
+      bodyModes.push({ f0: 82, f1: 26, dur: 0.34, amp: 0.92, delay: 0.006 });
+      playNoiseBurst(0.09, 2800, 0.42, { delay: 0.008, endFreq: 720, q: 0.8, drive: 4.0, x: worldX, reverb: 0.95 });
+    }
+    playBallBody(bodyModes, 0.78 + pwr * 0.32, worldX, 0.90, 3.8 + pwr * 1.3);
+
+    // 4. 體育館對面牆壁的層次回音
+    const echoGain = 0.26 + pwr * 0.16;
+    playNoiseBurst(0.075, 1300, echoGain, { delay: 0.082, endFreq: 480, q: 1.0, x: worldX, reverb: 0.95 });
+    playNoiseBurst(0.115, 840, echoGain * 0.65, { delay: 0.185, endFreq: 310, q: 0.9, x: worldX, reverb: 1.0 });
   },
   floatServe(worldX = NET_X) {
     if (!sfxEnabled || !audioCtx) return;
@@ -1244,13 +1345,17 @@ const sfx = {
   },
   boomJump(worldX = NET_X) {
     if (!sfxEnabled || !audioCtx) return;
-    // The Spike 音爆起跳：低頻空氣爆破 + 球鞋摩擦尖嘯
+    duckBgm(0.30, 0.07, 0.30);
+    // The Spike 音爆起跳：地板蹬踏爆衝 + 空氣壓縮音爆 + 球鞋尖嘯
     playBallBody([
-      { f0: 155, f1: 42, dur: 0.22, amp: 0.95 },
-      { f0: 88, f1: 32, dur: 0.26, amp: 0.85 }
-    ], 0.72, worldX, 0.82, 3.2);
-    playNoiseBurst(0.14, 920, 0.42, {
-      endFreq: 220, q: 0.75, attack: 0.001, drive: 2.4, x: worldX, reverb: 0.78
+      { f0: 185, f1: 36, dur: 0.24, amp: 0.98 },
+      { f0: 96, f1: 28, dur: 0.30, amp: 0.92, delay: 0.01 }
+    ], 0.82, worldX, 0.86, 3.8);
+    playNoiseBurst(0.025, 3600, 0.48, {
+      endFreq: 1200, q: 1.2, attack: 0.0004, drive: 3.0, x: worldX, reverb: 0.75
+    });
+    playNoiseBurst(0.16, 980, 0.50, {
+      endFreq: 190, q: 0.7, attack: 0.001, drive: 2.8, x: worldX, reverb: 0.85
     });
     this.squeak(worldX);
   },
@@ -1259,11 +1364,15 @@ const sfx = {
     playNoiseBurst(0.075, 740, 0.14, { endFreq: 350, q: 2.1, x: worldX, reverb: 0.32 });
   },
   guardBreak(worldX = NET_X) {
+    if (!sfxEnabled || !audioCtx) return;
+    duckBgm(0.18, 0.11, 0.42);
+    // 護盾碎裂感：低頻重壓 + 高頻撕裂碎響
     playBallBody([
-      { f0: 145, f1: 58, dur: 0.24, amp: 0.72, wave: 'sawtooth' },
-      { f0: 265, f1: 102, dur: 0.18, amp: 0.48 }
-    ], 0.54, worldX, 0.82, 3.4);
-    playNoiseBurst(0.18, 1520, 0.42, { endFreq: 360, q: 0.7, drive: 2.6, x: worldX, reverb: 0.88 });
+      { f0: 150, f1: 38, dur: 0.28, amp: 0.85, wave: 'sawtooth' },
+      { f0: 290, f1: 95, dur: 0.20, amp: 0.56, wave: 'triangle' }
+    ], 0.68, worldX, 0.88, 4.0);
+    playNoiseBurst(0.055, 4800, 0.46, { endFreq: 1900, q: 1.5, attack: 0.0005, drive: 3.2, x: worldX, reverb: 0.85 });
+    playNoiseBurst(0.20, 1450, 0.48, { endFreq: 320, q: 0.7, drive: 3.0, x: worldX, reverb: 0.92 });
   },
   cheer(big = false) {
     if (!sfxEnabled || !audioCtx) return;
@@ -1451,7 +1560,7 @@ function computeDerived(stats, heightCm = BASE_HEIGHT_CM, isLeon = false) {
     runSpeed: 224 + stats.spd * 1.40,
     airSpeed: 212 + stats.spd * 1.20,
     slideGain: 4.7 + stats.spd * 0.018,
-    diveSpeed: 505 + stats.spd * 0.96,
+    diveSpeed: stats.spd <= 50 ? (150 + stats.spd * 2.2) : (505 + stats.spd * 0.96),
     jumpVel: exactJumpVel,
     vertCm: Math.round(vertCm),
     standingReachCm: Math.round(standingReachCm),
@@ -1577,6 +1686,9 @@ let serveTimer = 0;
 let lastScorer = 'L';
 let serverSide = 'L';
 let rallyPhase = 'serve_ready'; // 'serve_ready' | 'serve_toss' | 'playing' | 'scored'
+let aceStreakSide = null;       // 目前連續被 Ace 的隊伍 ('L' | 'R' | null)
+let aceStreakCount = 0;         // 連續被 Ace 次數
+let pendingAceBonus = false;    // 避免拋球重來時重複觸發體力補正
 let cpuServeTimer = 0;
 let cpuServeMode = 'jump';
 let lastTime = performance.now();
@@ -1636,10 +1748,9 @@ if (ultVideo) {
   ultVideo.addEventListener('error', stopUltCutscene);
 }
 if (ultVideoOverlay) {
-  ultVideoOverlay.addEventListener('click', stopUltCutscene);
+  // 播放期間不可關閉，僅阻擋點擊穿透到遊戲按鍵
   ultVideoOverlay.addEventListener('touchstart', (e) => {
     e.preventDefault();
-    stopUltCutscene();
   }, { passive: false });
 }
 
@@ -1649,13 +1760,20 @@ const serveCharge = { active: false, time: 0, ratio: 0, maxTime: 1.85 };
 const blockCharge = { active: false, time: 0, ratio: 0, maxTime: 0.72 };
 
 function canStartBlock(p) {
-  return (
-    rallyPhase === 'playing' &&
-    p.onGround &&
-    Math.abs(p.x - NET_X) < 115 &&
-    ball.lastHitBy !== p.side &&
-    p.state !== 'dive' && p.state !== 'recover' && p.state !== 'broken'
-  );
+  if (
+    rallyPhase !== 'playing' ||
+    !p.onGround ||
+    Math.abs(p.x - NET_X) >= 115 ||
+    ball.lastHitBy === p.side ||
+    p.state === 'dive' || p.state === 'recover' || p.state === 'broken'
+  ) {
+    return false;
+  }
+  // 若是對方送過來的探頭球，或非重扣球已越過球網進入我方半場，優先讓玩家直接起跳扣殺而非被迫攔網
+  if (ball.isOverpass) return false;
+  const ballAlreadyOnMySide = p.side === 'L' ? (ball.x < NET_X - 18) : (ball.x > NET_X + 18);
+  if (ballAlreadyOnMySide && !ball.isSpike) return false;
+  return true;
 }
 
 let netFlex = 0, netFlexVel = 0, netFlexY = 420;
@@ -1735,6 +1853,10 @@ function updateActionButtons() {
       sLbl = player.blockMode === 'hard' ? '硬攔網' : (player.blockMode === 'soft' ? '軟攔網' : '攔網中');
       sServe = true;
       banner = '攔網空中｜搖桿向左：軟攔網（噴高）｜搖桿向右：硬攔網（封蓋）';
+    } else if (rallyPhase === 'playing' && ball.isOverpass && ball.lastHitBy !== 'L') {
+      sLbl = '抓探頭';
+      sServe = true;
+      banner = '探頭球機會！衝向網前直接起跳暴扣！';
     } else if (rallyPhase === 'playing' && canStartBlock(player)) {
       sLbl = blockCharge.active ? '放開跳' : '蓄力攔';
       sServe = true;
@@ -2054,6 +2176,7 @@ const ball = {
   spikeKmh: 0,
   noTouchSpike: false,
   isServeAceCandidate: false,
+  isOverpass: false,
   squash: 0,       // 拍扁程度 (0 ~ 1)
   squashAngle: 0   // 拍扁軸向（垂直於扣球飛行方向）
 };
@@ -2070,6 +2193,7 @@ function resetTouchRule() {
   ball.isTouchBall = false;
   ball.noTouchSpike = false;
   ball.isServeAceCandidate = false;
+  ball.isOverpass = false;
 }
 
 // 回傳 false 代表犯規（四擊或連擊），已經直接判分結束該球
@@ -2292,6 +2416,9 @@ function resetRally(scorer, fullReset = false) {
   const prevServer = serverSide;
   if (fullReset) {
     matchOver = false;
+    aceStreakSide = null;
+    aceStreakCount = 0;
+    pendingAceBonus = false;
     // 開局固定重置前後排順序
     teamL[0] = player; teamL[1] = playerMate;
     teamR[0] = cpu; teamR[1] = cpuMate;
@@ -2343,6 +2470,7 @@ function resetRally(scorer, fullReset = false) {
     p.handTrail = [];
     p.ribbonInit = false;
     p.lastSetPeakY = GROUND_Y;
+    p.kusumotoCounterTimer = 0;
     if (fullReset) {
       p.nikolovStacks = 0;
       p.agitationStacks = 0;
@@ -2357,7 +2485,19 @@ function resetRally(scorer, fullReset = false) {
       p.guardDelay = 0;
     } else {
       p.airTime = 0;
-      p.guard = Math.min(p.derived.maxGuard, p.guard + Math.round(p.derived.maxGuard * 0.25));
+      const isConsecutiveAced = pendingAceBonus && p.side === aceStreakSide && aceStreakCount >= 2;
+      const extraPct = isConsecutiveAced ? Math.min(0.75, (aceStreakCount - 1) * 0.15) : 0;
+      const recoverPct = 0.25 + extraPct;
+      p.guard = Math.min(p.derived.maxGuard, p.guard + Math.round(p.derived.maxGuard * recoverPct));
+      if (isConsecutiveAced) {
+        spawnCallout(
+          p.x,
+          p.y - 118,
+          `體力 +${Math.round(recoverPct * 100)}%`,
+          '#51cf66',
+          `連續被Ace x${aceStreakCount}`
+        );
+      }
     }
   };
 
@@ -2365,6 +2505,7 @@ function resetRally(scorer, fullReset = false) {
   initPlayer(teamL[1], 'L', true, serverSide === 'L');
   initPlayer(teamR[0], 'R', false, serverSide === 'R');
   initPlayer(teamR[1], 'R', true, serverSide === 'R');
+  pendingAceBonus = false;
 
   const srv = serverSide === 'L' ? teamL[0] : teamR[0];
   ball.x = srv.x + srv.facing * 24;
@@ -2453,7 +2594,9 @@ function executeFloatServe(p) {
   ball.floatPhase = 0;
   ball.spikePower = 38 * p.derived.atkScale;
   ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
+  resetTouchRule();
   ball.lastHitBy = p.side;
+  ball.isServeAceCandidate = true;
   rallyPhase = 'playing';
   rallyCount = 1;
   updateSubStatsUI();
@@ -2490,8 +2633,12 @@ function triggerAction(p, act) {
   if (rallyPhase === 'serve_toss') {
     if (p.side === serverSide && p.rolePos === 'back') {
       if (act === 'receive' && p.onGround) {
-        executeFloatServe(p);
-        return true;
+        const distToToss = Math.hypot(ball.x - p.x, ball.y - (p.y - 88));
+        if (distToToss < 125) {
+          executeFloatServe(p);
+          return true;
+        }
+        return false;
       }
       if (act === 'dive') return false;
     } else if (p.side === serverSide) {
@@ -2522,7 +2669,7 @@ function triggerAction(p, act) {
         p.assistTargetX = null;
       }
       return true;
-    } else if (p.state === 'jump' && !p.hasSpikedInAir && rallyPhase === 'playing') {
+    } else if (p.state === 'jump' && !p.hasSpikedInAir && !p.isBlocking && rallyPhase === 'playing') {
       // 空中按接球鍵：主動吊球 (Feint)
       p.state = 'feint';
       p.stateTimer = 0.24;
@@ -2596,7 +2743,7 @@ function triggerAction(p, act) {
         if (p === player) sfx.squeak(p.x);
       }
       return true;
-        } else if (p.state === 'jump' && !p.hasSpikedInAir) {
+        } else if (p.state === 'jump' && !p.hasSpikedInAir && !p.isBlocking) {
       p.state = 'spike';
       p.stateTimer = 0.26;
       p.takeoffAnim = 0;
@@ -2817,7 +2964,7 @@ function checkBallHit(p) {
     if (ctxHit.inRange || seg.dist < 84) {
       p.hasHitInState = true;
       const { dx, dy, jumpRatio, distToNet, aboveNet, canVertical } = ctxHit;
-      const swingProg = 1 - Math.max(0, p.stateTimer / 0.34);
+      const swingProg = 1 - Math.max(0, p.stateTimer / 0.26);
       let moveAim = p === player ? getPlayerMoveInput() * dirToNet : (Math.random() * 0.5 - 0.1);
       // AI 智慧瞄準：依球速與萊昂等強力攻擊手特性，自動把扣球角度往場內壓（減少打飛出界）
       if (p.isAI) {
@@ -2964,12 +3111,14 @@ function checkBallHit(p) {
         }
       }
 
+      const wasOverpass = !isJumpServeHit && !!ball.isOverpass && ball.lastHitBy !== p.side;
       if (!isJumpServeHit) {
         if (!recordBallTouch(p, false)) return;
       } else {
         resetTouchRule();
         ball.lastHitBy = p.side;
       }
+      ball.isOverpass = false;
       ball.vx = sol.vx; ball.vy = sol.vy; ball.spin = sol.sp;
       ball.isSpike = powerRating >= 45;
       ball.isFloat = false;
@@ -2986,7 +3135,7 @@ function checkBallHit(p) {
       if (kmh > bestSpikeKmh) bestSpikeKmh = kmh;
       // 計算扣球擊球點高度（公分，以標準網高 243cm 對應比例換算）
       const contactCm = Math.round((GROUND_Y - ball.y) / PX_PER_CM);
-      const who = p.side === 'L' ? p.name : '電腦';
+      const who = p.name;
       const actionTag = isJumpServeHit ? '跳發' : '扣球';
       spikePointHudEl.textContent = `擊球點：${who}${actionTag} ${contactCm} cm（網高 ${NET_HEIGHT_CM}cm）`;
       updateSubStatsUI();
@@ -3001,6 +3150,17 @@ function checkBallHit(p) {
         updateSubStatsUI();
         label = 'PERFECT!';
         color = '#ffe066';
+      }
+
+      if (wasOverpass) {
+        ball.vx *= 1.08;
+        ball.vy = Math.max(ball.vy * 1.12, 340);
+        ball.spikePower += 22;
+        ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
+        if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
+        updateSubStatsUI();
+        label = 'DIRECT SPIKE!';
+        color = '#ff6b6b';
       }
 
       // 西田沒智專屬技能：【左撇子重砲手】超強旋轉＋極速扣球
@@ -3148,7 +3308,7 @@ function checkBallHit(p) {
 
       const finalKmh = ball.spikeKmh;
       const isMangaBW = p.id === 'mad_dog';
-      const whoTag = p.side === 'L' ? p.name : '電腦';
+      const whoTag = p.name;
       updateLastSpikeHud(whoTag, isJumpServeHit ? '跳發' : '扣球', finalKmh);
       const isMonster = finalKmh >= 112;
       const isSuper = isMonster || finalKmh >= 84 || isVertical || isJumpServeHit || isPerfect;
@@ -3164,7 +3324,10 @@ function checkBallHit(p) {
       if (isPerfect || isMangaBW) {
         spawnHitRing(ball.x, ball.y, '#ffffff', true);
       }
-      const angleSub = finalDeg >= 34 ? `${finalKmh} km/h・${Math.round(finalDeg)}°` : `${finalKmh} km/h`;
+      const contactM = (contactCm / 100).toFixed(2);
+      const angleSub = finalDeg >= 34
+        ? `${contactM}m・${finalKmh} km/h・${Math.round(finalDeg)}°`
+        : `${contactM}m・${finalKmh} km/h`;
       spawnCallout(ball.x, ball.y - 34, label, isMangaBW ? '#ffffff' : (isSuper ? '#fff' : color), angleSub);
       sfx.spike(finalKmh, isVertical, ball.x, isJumpServeHit);
       updateActionButtons();
@@ -3200,7 +3363,7 @@ function checkBallHit(p) {
         }
       }
 
-      if (ball.isSpike && prevLastHitBy !== p.side) {
+      if (ball.isSpike && (prevLastHitBy !== p.side || ball.isTouchBall)) {
         const attacker = prevAttacker || (prevLastHitBy === 'L' ? player : cpu);
         const leonBreakMul = attacker && attacker.id === 'leon' ? 1.25 : 1.0;
         const rawDmg = (22 + ball.spikePower * 0.46) * leonBreakMul;
@@ -3300,23 +3463,41 @@ function checkBallHit(p) {
           setLabel
         );
       } else {
-        const distFromNet = Math.abs(NET_X - seg.cx);
-        if (distFromNet < 210) {
-          // 網前接第一球：往自家場內退回（距離球網約 170px 的安全區）
-          const safeTargetX = NET_X - dirToNet * 170;
-          ball.vx = Math.max(-260, Math.min(260, (safeTargetX - seg.cx) * 0.85));
+        const isPlayerOverpass = (p === player && recvQuality === 'poor' && Math.random() < 0.65);
+        const isAiOverpass = (p.isAI && incomingKmh >= 98 && p.id !== 'kusumoto' && p.id !== 'fatty' && Math.random() < 0.34);
+
+        if (isPlayerOverpass || isAiOverpass) {
+          // 一傳沒接穩，直接彈過球網上方形成探頭球 (Overpass)
+          const overTargetX = NET_X + dirToNet * (72 + Math.random() * 58);
+          const flightT = 1.15;
+          ball.vx = Math.max(-460, Math.min(460, (overTargetX - seg.cx) / flightT));
+          ball.vy = -(730 + Math.random() * 90);
+          ball.spin = dirToNet * 6;
+          ball.isOverpass = true;
         } else {
-          ball.vx = dirToNet * (108 + outBonus - incomingWeight * 16) + (p.x - seg.cx) * 0.24;
+          ball.isOverpass = false;
+          const distFromNet = Math.abs(NET_X - seg.cx);
+          if (distFromNet < 210) {
+            // 網前接第一球：往自家場內退回（距離球網約 170px 的安全區）
+            const safeTargetX = NET_X - dirToNet * 170;
+            ball.vx = Math.max(-260, Math.min(260, (safeTargetX - seg.cx) * 0.85));
+          } else {
+            ball.vx = dirToNet * (108 + outBonus - incomingWeight * 16) + (p.x - seg.cx) * 0.24;
+          }
+          ball.vy = -(910 + heavyLift);
+          ball.spin = -dirToNet * (4 + incomingWeight * 4);
         }
-        ball.vy = -(910 + heavyLift);
-        ball.spin = -dirToNet * (4 + incomingWeight * 4);
       }
       ball.lastHitBy = p.side;
       ball.isSpike = false; ball.isFloat = false;
       ball.spikePower = 0; ball.spikeKmh = 0;
       p.lastSetPeakY = ball.y;
       rallyCount++; updateSubStatsUI();
-      if (recvQuality === 'perfect') {
+      if (ball.isOverpass) {
+        hitstop = 0.036;
+        spawnHitRing(seg.cx, seg.cy, '#ff922b', true);
+        spawnCallout(p.x, p.y - 106, 'OVERPASS!', '#ff922b', '一傳過網・探頭球!');
+      } else if (recvQuality === 'perfect') {
         ball.vy = Math.min(ball.vy, -960); // 完美接球會墊得更穩更高，方便組織快攻
         hitstop = 0.048;
         addShake(5, 0.03);
@@ -3352,7 +3533,7 @@ function checkBallHit(p) {
       const prevLastHitBy = ball.lastHitBy;
       if (!recordBallTouch(p, false)) return;
       const incomingKmh = ball.isSpike ? ball.spikeKmh : 0;
-      if (ball.isSpike && prevLastHitBy !== p.side) {
+      if (ball.isSpike && (prevLastHitBy !== p.side || ball.isTouchBall)) {
         const defBonus = p.id === 'kusumoto' ? 0.65 : 1.0; // 世界級防守減傷 35%
         const dmg = Math.round(ball.spikePower * 0.22 * p.derived.guardDmgMul * defBonus);
         p.guard = Math.max(8, p.guard - dmg);
@@ -3494,6 +3675,7 @@ function checkBallHit(p) {
           ball.vx = ball.vx * 0.80;
           ball.vy = ball.vy * 0.72 + 160;
           ball.lastHitBy = p.side;
+          ball.isTouchBall = true;
           ball.spikePower *= 0.88;
           ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
           hitstop = 0.072;
@@ -3533,6 +3715,7 @@ function checkBallHit(p) {
           ball.vx = ball.vx * 0.74;
           ball.vy = ball.vy * 0.68 + 120;
           ball.lastHitBy = p.side;
+          ball.isTouchBall = true;
           spawnCallout(p.x, p.y - 124, '突破攔網!', '#ff922b', `${Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR)} km/h`);
           sfx.spike(Math.max(96, incomingKmh), false, seg.cx, false);
         } else {
@@ -3679,10 +3862,13 @@ function updateTeamAI(p, mate, oppTeam, dt) {
 
       // 滯空拉弓核心：還在高速上升時 (p.vy < -240) 先忍住不打，等飛到最高點附近才揮臂
       const nearApex = p.vy >= -240;
+      const needFullBow = p.id === 'mad_dog' && !p.hasPlayedUlt;
+      // 只有球還在擊球點上方且尚未急墜時才多等滿弓；球一掉到甜蜜點下緣就立刻出手
+      const canWaitBow = needFullBow && (p.airTime || 0) < 0.58 && ctxHit.dy < 4 && ball.vy < 240;
       // 理想頂點擊球：接近最高點且球在甜點內
-      const apexHit = nearApex && ctxHit.inRange && ctxHit.dist < 88;
-      // 保底擊球：萬一球已經快掉下去了 (p.vy > 120 或 ball.y 太低)，再趕快出手避免漏球
-      const lateSaveHit = (p.vy > 120 || ball.y > GROUND_Y - 140) && ctxHit.dist < 130;
+      const apexHit = nearApex && !canWaitBow && ctxHit.inRange && ctxHit.dist < 88;
+      // 保底擊球：萬一球已經快掉下去了，立刻出手避免漏球
+      const lateSaveHit = (p.vy > 90 || ctxHit.dy >= 10 || ball.y > GROUND_Y - 150) && ctxHit.dist < 130;
 
       if (apexHit || lateSaveHit) {
         triggerAction(p, 'spike');
@@ -3867,10 +4053,13 @@ function updateTeamAI(p, mate, oppTeam, dt) {
       // 估算該角色起跳到達最高點所需的時間
       const jumpRiseTime = Math.min(0.52, Math.max(0.28, Math.abs(p.derived.jumpVel) / GRAVITY));
 
+      // 狂犬未開大前稍微提早起跳，預留空中滯空蓄滿弓的時間
+      const earlyBowLead = (p.id === 'mad_dog' && !p.hasPlayedUlt) ? 0.24 : 0;
+
       // 一般角色：理想起跳窗口（球開始下落且接近起跳時間）
       const timedJump =
-        ball.vy > -160 &&
-        timeToHit <= jumpRiseTime + 0.14 &&
+        ball.vy > (-160 - earlyBowLead * 400) &&
+        timeToHit <= jumpRiseTime + 0.14 + earlyBowLead &&
         timeToHit >= -0.18 &&
         ball.y < GROUND_Y - 85 &&
         Math.abs(distToBall) <= 215;
@@ -3900,7 +4089,13 @@ function updateTeamAI(p, mate, oppTeam, dt) {
       const ctxHit = evaluateSpikeContext(p);
       const airDiff = (ball.x - (p.x + dirToNet * 24)) * dirToNet;
       if (Math.abs(airDiff) > 8) move = airDiff > 0 ? dirToNet * 0.95 : -dirToNet * 0.55;
-      if ((ctxHit.inRange && (isFatty || ball.y <= NET_TOP_Y + 42)) || (ball.y > p.y - 86 && ctxHit.dist < 115)) {
+
+      const needFullBow = p.id === 'mad_dog' && !p.hasPlayedUlt;
+      // 只有球還在手上方且沒急墜時才多等滿弓；一旦球開始往下掉過擊球點就立刻扣，絕不漏球
+      const canWaitBow = needFullBow && (p.airTime || 0) < 0.58 && ctxHit.dy < 6 && ball.vy < 220;
+      const normalHit = ctxHit.inRange && !canWaitBow && (isFatty || ball.y <= NET_TOP_Y + 42);
+      const emergencyHit = (ctxHit.dy >= 8 || ball.y > p.y - 86) && ctxHit.dist < 120;
+      if (normalHit || emergencyHit) {
         triggerAction(p, 'spike');
       }
     }
@@ -3982,6 +4177,21 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
 
   const isAce = !isOut && !forceWinner && ball.isServeAceCandidate;
   const isNoTouch = !isOut && !forceWinner && !isAce && ball.noTouchSpike;
+
+  if (isAce) {
+    const receiverSide = playerWon ? 'R' : 'L';
+    if (aceStreakSide === receiverSide) {
+      aceStreakCount++;
+    } else {
+      aceStreakSide = receiverSide;
+      aceStreakCount = 1;
+    }
+    pendingAceBonus = true;
+  } else {
+    aceStreakSide = null;
+    aceStreakCount = 0;
+    pendingAceBonus = false;
+  }
 
   if (isAce || isNoTouch) {
     crowdCheer = Math.max(crowdCheer, 1.65);
@@ -5186,8 +5396,19 @@ const previewName = document.getElementById('previewName');
 const previewTrait = document.getElementById('previewTrait');
 const previewSpeed = document.getElementById('previewSpeed');
 const statBarsEl = document.getElementById('statBars');
+const tierTabsEl = document.getElementById('tierTabs');
 const charGridEl = document.getElementById('charGrid');
 const startBtn = document.getElementById('startBtn');
+
+const TIER_ORDER = ['S+', 'S', 'A+', 'A'];
+let activeTier = 'ALL'; // 預設顯示全部（依 S+ → S → A+ → A 排序），點擊分頁可篩選
+function getCharTier(c) {
+  return (c.role || '').split(' ')[0];
+}
+function getTierRank(tier) {
+  const idx = TIER_ORDER.indexOf(tier);
+  return idx === -1 ? 99 : idx;
+}
 const menuBtn = document.getElementById('menuBtn');
 
 const sfxModal = document.getElementById('sfxModal');
@@ -5350,7 +5571,8 @@ function updateSelectUI() {
   previewCpuEl.textContent = st.cpuTxt;
   startBtn.textContent = st.btn;
 
-  Array.from(charGridEl.children).forEach((el, i) => {
+  Array.from(charGridEl.children).forEach((el) => {
+    const i = parseInt(el.dataset.charIdx, 10);
     const locked =
       (selectStage === 'playerMate' && i === selectedCharIdx) ||
       (selectStage === 'cpu' && (i === selectedCharIdx || i === selectedPlayerMateIdx)) ||
@@ -5400,14 +5622,48 @@ function selectCharacter(idx) {
   updateSelectUI();
 }
 
+function buildTierTabs() {
+  if (!tierTabsEl) return;
+  tierTabsEl.innerHTML = '';
+  const tabs = [...TIER_ORDER, 'ALL'];
+  tabs.forEach((tier) => {
+    const count = tier === 'ALL'
+      ? CHARACTERS.length
+      : CHARACTERS.filter((c) => getCharTier(c) === tier).length;
+    if (count === 0) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tier-tab' + (activeTier === tier ? ' active' : '');
+    btn.dataset.tier = tier;
+    btn.innerHTML = `<span>${tier === 'ALL' ? '全部' : tier}<span class="tier-count">${count}</span></span>`;
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      activeTier = tier;
+      buildTierTabs();
+      buildCharGrid();
+      updateSelectUI();
+    });
+    tierTabsEl.appendChild(btn);
+  });
+}
+
 function buildCharGrid() {
+  buildTierTabs();
   charGridEl.innerHTML = '';
-  CHARACTERS.forEach((c, i) => {
+
+  const list = CHARACTERS
+    .map((c, i) => ({ c, i, tier: getCharTier(c) }))
+    .filter((item) => activeTier === 'ALL' || item.tier === activeTier)
+    .sort((a, b) => getTierRank(a.tier) - getTierRank(b.tier));
+
+  list.forEach(({ c, i, tier }) => {
     const card = document.createElement('div');
     card.className = 'char-card';
+    card.dataset.charIdx = i;
     card.innerHTML = `
       <div class="char-card-name"><span class="char-dot" style="background:${c.accent};"></span>${c.name}</div>
-      <div class="char-card-role">${c.role.split(' ')[0]}</div>
+      <div class="char-card-role">${tier}</div>
     `;
     card.addEventListener('click', () => { unlockAudio(); selectCharacter(i); });
     charGridEl.appendChild(card);
@@ -5458,68 +5714,162 @@ async function lockLandscapeIfSupported() {
   } catch (_) {}
 }
 
-// ==================== 背景音樂 (BGM) 合成引擎 ====================
+// ==================== 背景音樂 (BGM) 合成引擎（8小節熱血電子搖滾風） ====================
 let bgmEnabled = true;
 let bgmTimer = null;
 let bgmStep = 0;
 const bgmBtn = document.getElementById('bgmBtn');
 
+const BGM_CHORDS = [
+  { root: 55.00, notes: [220.00, 261.63, 329.63] }, // Bar 0: Am
+  { root: 43.65, notes: [174.61, 220.00, 261.63] }, // Bar 1: F
+  { root: 65.41, notes: [261.63, 329.63, 392.00] }, // Bar 2: C
+  { root: 49.00, notes: [196.00, 246.94, 293.66] }  // Bar 3: G
+];
+
+// 4小節熱血主旋律（0 代表休止符）
+const BGM_LEAD = [
+  // Am
+  659.25, 0, 523.25, 0, 587.33, 0, 659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0, 440.00, 0,
+  // F
+  523.25, 0, 440.00, 0, 523.25, 0, 659.25, 0, 698.46, 0, 659.25, 587.33, 523.25, 0, 0, 0,
+  // C
+  783.99, 0, 659.25, 0, 783.99, 0, 880.00, 0, 1046.50, 0, 880.00, 783.99, 659.25, 0, 523.25, 0,
+  // G
+  587.33, 0, 659.25, 0, 783.99, 0, 659.25, 587.33, 587.33, 0, 493.88, 0, 392.00, 0, 493.88, 0
+];
+
 function playBgmStep() {
   if (!bgmEnabled || !audioCtx || audioCtx.state !== 'running' || gameMode !== 'play') return;
-  const now = audioCtx.currentTime;
-  const s = bgmStep % 16;
+  const out = bgmBus || masterBus;
+  if (!out) return;
 
-  // 1. 紮實的四四拍運動風底鼓 (Kick)
-  if (s % 4 === 0) {
+  const now = audioCtx.currentTime;
+  const stepInLoop = bgmStep % 128;       // 8 小節完整段落
+  const stepIn4Bar = bgmStep % 64;        // 4 小節和弦進程
+  const bar = Math.floor(stepIn4Bar / 16);
+  const s = bgmStep % 16;                 // 單小節 16 分音符位置
+  const chord = BGM_CHORDS[bar];
+  const isClimax = stepInLoop >= 64 || rallyCount >= 4 || scoreL >= WIN_SCORE - 2 || scoreR >= WIN_SCORE - 2;
+
+  // 1. 現代運動風切分底鼓 (Kick)：紮實有彈性
+  const kickPattern = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0];
+  if (kickPattern[s] || (bar === 3 && s === 14)) {
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type = 'sine';
-    o.frequency.setValueAtTime(140, now);
-    o.frequency.exponentialRampToValueAtTime(42, now + 0.11);
-    g.gain.setValueAtTime(0.16, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    o.connect(g); g.connect(masterBus);
-    o.start(now); o.stop(now + 0.14);
+    o.frequency.setValueAtTime(155, now);
+    o.frequency.exponentialRampToValueAtTime(38, now + 0.10);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    o.connect(g); g.connect(out);
+    o.start(now); o.stop(now + 0.15);
   }
 
-  // 2. 反拍踩鈸 (Hi-hat)
-  if (s % 2 === 1 && noiseBuffer) {
+  // 2. 清脆軍鼓 (Snare)：第 2、4 拍（step 4, 12）與過門
+  const isSnare = s === 4 || s === 12 || (bar === 3 && (s === 14 || s === 15));
+  if (isSnare) {
+    // 軍鼓腔體
+    const o = audioCtx.createOscillator();
+    const og = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(210, now);
+    o.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+    og.gain.setValueAtTime(s === 4 || s === 12 ? 0.12 : 0.06, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    o.connect(og); og.connect(out);
+    o.start(now); o.stop(now + 0.09);
+
+    // 軍鼓響弦白噪音
+    if (noiseBuffer) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const f = audioCtx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.8;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(s === 4 || s === 12 ? 0.13 : 0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      src.connect(f); f.connect(g); g.connect(out);
+      src.start(now, Math.random() * 0.2, 0.12);
+    }
+  }
+
+  // 3. 動態踩鈸 (Hi-hat)：強弱交替＋反拍開鈸
+  if (noiseBuffer && (s % 2 === 0 || isClimax)) {
+    const isOpen = s === 2 || s === 10;
     const src = audioCtx.createBufferSource();
     src.buffer = noiseBuffer;
     const f = audioCtx.createBiquadFilter();
-    f.type = 'highpass'; f.frequency.value = 6500;
+    f.type = 'highpass'; f.frequency.value = isOpen ? 6800 : 8200;
     const g = audioCtx.createGain();
-    g.gain.setValueAtTime(s % 4 === 2 ? 0.045 : 0.025, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-    src.connect(f); f.connect(g); g.connect(masterBus);
-    src.start(now, Math.random() * 0.2, 0.045);
+    const vol = isOpen ? 0.048 : (s % 2 === 0 ? 0.028 : 0.015);
+    const dur = isOpen ? 0.095 : 0.032;
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(f); f.connect(g); g.connect(out);
+    src.start(now, Math.random() * 0.2, dur + 0.01);
   }
 
-  // 3. 熱血貝斯線 (Bassline) - Am - F - C - G 循環
-  const bassNotes = [55, 55, 55, 55, 43.65, 43.65, 43.65, 43.65, 65.41, 65.41, 65.41, 65.41, 49, 49, 49, 49];
+  // 4. 推進感八度貝斯 (Pumping Octave Bass)
   if (s % 2 === 0) {
+    const octave = (s % 4 === 2) ? 2 : 1;
     const o = audioCtx.createOscillator();
     const f = audioCtx.createBiquadFilter();
     const g = audioCtx.createGain();
     o.type = 'sawtooth';
-    o.frequency.setValueAtTime(bassNotes[s], now);
-    f.type = 'lowpass'; f.frequency.value = 380;
-    g.gain.setValueAtTime(0.065, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    o.connect(f); f.connect(g); g.connect(masterBus);
-    o.start(now); o.stop(now + 0.19);
+    o.frequency.setValueAtTime(chord.root * octave, now);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(isClimax ? 950 : 620, now);
+    f.frequency.exponentialRampToValueAtTime(160, now + 0.16);
+    g.gain.setValueAtTime(s % 4 === 0 ? 0.085 : 0.068, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    o.connect(f); f.connect(g); g.connect(out);
+    o.start(now); o.stop(now + 0.18);
   }
 
-  // 4. 高音熱血旋律琶音 (Synth Arp)
-  const arpFreqs = [440, 523.25, 659.25, 523.25, 349.23, 440, 523.25, 440, 523.25, 659.25, 783.99, 659.25, 392, 493.88, 587.33, 493.88];
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime(arpFreqs[s], now);
-  g.gain.setValueAtTime(0.032, now);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-  o.connect(g); g.connect(masterBus);
-  o.start(now); o.stop(now + 0.12);
+  // 5. 切分合成和弦鋪底 (Synth Power Chords)
+  const chordHits = [0, 3, 6, 10, 12];
+  if (chordHits.includes(s)) {
+    const f = audioCtx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(isClimax ? 2400 : 1400, now);
+    f.frequency.exponentialRampToValueAtTime(480, now + 0.20);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.032, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    f.connect(g); g.connect(out);
+
+    chord.notes.forEach((freq) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(freq, now);
+      o.connect(f);
+      o.start(now); o.stop(now + 0.23);
+    });
+  }
+
+  // 6. 熱血副歌主旋律 (Lead Synth)：後半段、拉鋸戰或賽末點啟動
+  const leadFreq = BGM_LEAD[stepIn4Bar];
+  if (isClimax && leadFreq > 0) {
+    const f = audioCtx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(3600, now);
+    f.frequency.exponentialRampToValueAtTime(1200, now + 0.18);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.042, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    f.connect(g); g.connect(out);
+
+    // 雙振盪器微失諧 (Detune) 營造厚實主音
+    [-5, 5].forEach((cents) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(leadFreq, now);
+      o.detune.value = cents;
+      o.connect(f);
+      o.start(now); o.stop(now + 0.20);
+    });
+  }
 
   bgmStep++;
 }
@@ -5527,7 +5877,7 @@ function playBgmStep() {
 function startBgm() {
   if (bgmTimer) return;
   bgmStep = 0;
-  bgmTimer = setInterval(playBgmStep, 117); // 128 BPM (16分音符)
+  bgmTimer = setInterval(playBgmStep, 113); // 132 BPM (16分音符)
 }
 
 function stopBgm() {
@@ -5734,26 +6084,78 @@ function updateAndDrawPreview(dt) {
 function updateCamera(dt) {
   let targetZoom = 1.0, targetX = NET_X, targetY = H / 2;
   if (gameMode === 'play') {
-    const allX = [player.x, playerMate.x, cpu.x, cpuMate.x];
-    const minX = Math.min(COURT_LEFT - 55, ...allX.map(x => x - 115), ball.x - 105);
-    const maxX = Math.max(COURT_RIGHT + 55, ...allX.map(x => x + 115), ball.x + 105);
-    const spanX = maxX - minX;
-    const zoomX = Math.max(0.50, Math.min(1.0, W / spanX));
+    const isServePhase = rallyPhase === 'serve_ready' || rallyPhase === 'serve_toss';
+    const srv = serverSide === 'L' ? teamL[0] : teamR[0];
 
-    let zoomY = 1.0;
-    if (ball.y < 140) {
-      const excess = Math.min(480, 140 - ball.y);
-      zoomY = Math.max(0.52, 1.0 - (excess / 480) * 0.42);
-      targetY = H / 2 - excess * 0.36;
+    if (isServePhase) {
+      // 發球階段：聚焦發球者與球，並稍微朝球網方向偏移方便看助跑空間
+      const dirToNet = serverSide === 'L' ? 1 : -1;
+      targetX = srv.x * 0.45 + ball.x * 0.45 + (srv.x + dirToNet * 220) * 0.10;
+      targetZoom = rallyPhase === 'serve_toss' ? 0.92 : 0.98;
+    } else {
+      // 對戰階段：以球為主角，依球在哪個半場動態調整權重
+      const ballOnPlayerSide = ball.x < NET_X + 70;
+      const leadX = Math.max(-135, Math.min(135, ball.vx * 0.12));
+
+      if (ballOnPlayerSide) {
+        targetX = ball.x * 0.54 + player.x * 0.34 + NET_X * 0.12 + leadX * 0.65;
+      } else {
+        targetX = ball.x * 0.52 + NET_X * 0.34 + player.x * 0.14 + leadX * 0.75;
+      }
+
+      // 基礎縮放比原本更近，更有 The Spike 臨場感
+      targetZoom = ball.isSpike ? 0.94 : 1.02;
+
+      // 玩家起跳準備扣球時：微幅拉近並上抬視角，強化滯空張力
+      const playerJumpingToSpike =
+        !player.onGround &&
+        !player.isBlocking &&
+        player.state !== 'dive' &&
+        (player.state === 'jump' || player.state === 'spike');
+      if (playerJumpingToSpike && Math.abs(ball.x - player.x) < 320) {
+        targetZoom = 1.12;
+        targetX = player.x * 0.55 + ball.x * 0.35 + NET_X * 0.10;
+        targetY = H / 2 - Math.min(55, (GROUND_Y - player.y) * 0.28);
+      }
     }
 
-    targetZoom = Math.min(zoomX, zoomY);
-    targetX = (minX + maxX) * 0.5;
+    // 高球保護：球飛高於螢幕上緣附近時平滑拉遠並上抬鏡頭
+    if (ball.y < 150) {
+      const excess = Math.min(480, 150 - ball.y);
+      const zoomY = Math.max(0.66, targetZoom - (excess / 480) * 0.36);
+      targetZoom = Math.min(targetZoom, zoomY);
+      targetY = Math.min(targetY, H / 2 - excess * 0.38);
+    }
+
+    // 確保玩家與球在橫向都不會被裁出畫面外
+    const halfVisW = (vw / 2) / Math.max(0.01, scale * targetZoom);
+    const neededSpan = Math.abs(ball.x - player.x) + 280;
+    if (neededSpan > halfVisW * 2 && !isServePhase) {
+      const fitZoom = (vw / Math.max(1, scale)) / neededSpan;
+      targetZoom = Math.max(0.62, Math.min(targetZoom, fitZoom));
+    }
+
+    // 邊界限制：避免鏡頭過度露出 6 米外圍擋板外的黑邊
+    const finalHalfW = (vw / 2) / Math.max(0.01, scale * targetZoom);
+    const minCamX = WORLD_LEFT + finalHalfW - 50;
+    const maxCamX = WORLD_RIGHT - finalHalfW + 50;
+    if (minCamX < maxCamX) {
+      targetX = Math.max(minCamX, Math.min(maxCamX, targetX));
+    } else {
+      targetX = NET_X;
+    }
+
+    // 確保地板不會被切掉太多
+    const finalHalfH = (vh / 2) / Math.max(0.01, scale * targetZoom);
+    const maxCamY = GROUND_Y + 108 - finalHalfH;
+    targetY = Math.min(targetY, maxCamY);
   }
-  const k = 1 - Math.exp(-5.8 * dt);
-  camZoom += (targetZoom - camZoom) * k;
-  camX += (targetX - camX) * k;
-  camY += (targetY - camY) * k;
+
+  const kPos = 1 - Math.exp(-7.0 * dt);
+  const kZoom = 1 - Math.exp(-5.0 * dt);
+  camZoom += (targetZoom - camZoom) * kZoom;
+  camX += (targetX - camX) * kPos;
+  camY += (targetY - camY) * kPos;
 }
 
 function draw(dt) {
