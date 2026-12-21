@@ -2259,7 +2259,7 @@ function resetRally(scorer, fullReset = false) {
       p.guardDelay = 0;
     } else {
       p.airTime = 0;
-      p.guard = Math.min(p.derived.maxGuard, p.guard + Math.round(p.derived.maxGuard * 0.12));
+      p.guard = Math.min(p.derived.maxGuard, p.guard + Math.round(p.derived.maxGuard * 0.25));
     }
   };
 
