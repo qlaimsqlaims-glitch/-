@@ -446,9 +446,6 @@
     transition: transform 0.12s, box-shadow 0.15s;
   }
   #startBtn:active { transform: skewX(-8deg) scale(0.95); box-shadow: 0 2px 10px rgba(255, 146, 43, 0.35); }
-    transition: transform 0.12s, box-shadow 0.15s;
-  }
-  #startBtn:active { transform: skewX(-8deg) scale(0.95); box-shadow: 0 2px 10px rgba(255, 146, 43, 0.35); }
 
   /* 自訂真實音效匯入視窗 */
   #sfxModal {
@@ -687,11 +684,41 @@
   .btn-spike.serve-mode {
     background: rgba(255, 196, 46, 0.46); border-color: rgba(255, 224, 102, 0.95);
   }
+
+  /* 角色大招影片播放層 */
+  #ultVideoOverlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 95;
+    background: #000;
+    align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  #ultVideoOverlay.open { display: flex; }
+  #ultVideo {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .ult-skip-tip {
+    position: absolute; right: 18px; bottom: 14px;
+    padding: 4px 10px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 11px; font-weight: 700;
+    pointer-events: none;
+  }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <canvas id="ballOverlay"></canvas>
+
+<!-- 角色大招過場影片 -->
+<div id="ultVideoOverlay">
+  <video id="ultVideo" src="maddog_ult.mp4" playsinline webkit-playsinline preload="auto"></video>
+  <div class="ult-skip-tip">點擊畫面跳過</div>
+</div>
 
 <!-- 豎屏阻擋提示 -->
 <div id="rotateOverlay">
@@ -1215,6 +1242,18 @@ const sfx = {
     playBallBody([{ f0: 108, f1: 68, dur: 0.075, amp: 0.46 }], 0.22 * intensity, worldX, 0.32, 0);
     playNoiseBurst(0.026, 400, 0.09 * intensity, { endFreq: 210, q: 0.9, x: worldX, reverb: 0.26 });
   },
+  boomJump(worldX = NET_X) {
+    if (!sfxEnabled || !audioCtx) return;
+    // The Spike 音爆起跳：低頻空氣爆破 + 球鞋摩擦尖嘯
+    playBallBody([
+      { f0: 155, f1: 42, dur: 0.22, amp: 0.95 },
+      { f0: 88, f1: 32, dur: 0.26, amp: 0.85 }
+    ], 0.72, worldX, 0.82, 3.2);
+    playNoiseBurst(0.14, 920, 0.42, {
+      endFreq: 220, q: 0.75, attack: 0.001, drive: 2.4, x: worldX, reverb: 0.78
+    });
+    this.squeak(worldX);
+  },
   net(worldX = NET_X) {
     playBallBody([{ f0: 128, f1: 72, dur: 0.115, amp: 0.48, wave: 'triangle' }], 0.28, worldX, 0.36, 0);
     playNoiseBurst(0.075, 740, 0.14, { endFreq: 350, q: 2.1, x: worldX, reverb: 0.32 });
@@ -1554,6 +1593,56 @@ function addShake(mag = 8, punch = 0) {
 const WIN_SCORE = 15;
 let matchOver = false;
 
+// 角色大招過場影片控制
+let isCutscenePlaying = false;
+const ultVideoOverlay = document.getElementById('ultVideoOverlay');
+const ultVideo = document.getElementById('ultVideo');
+
+function stopUltCutscene() {
+  if (!isCutscenePlaying) return;
+  isCutscenePlaying = false;
+  if (ultVideo) {
+    ultVideo.pause();
+    ultVideo.currentTime = 0;
+  }
+  if (ultVideoOverlay) ultVideoOverlay.classList.remove('open');
+  lastTime = performance.now();
+  if (bgmEnabled && gameMode === 'play') startBgm();
+}
+
+function playUltCutscene(src = 'maddog_ult.mp4') {
+  if (!ultVideo || !ultVideoOverlay || isCutscenePlaying) return;
+  isCutscenePlaying = true;
+  stopBgm();
+  if (ultVideo.getAttribute('src') !== src) {
+    ultVideo.src = src;
+  }
+  ultVideo.currentTime = 0;
+  ultVideo.muted = !sfxEnabled;
+  ultVideoOverlay.classList.add('open');
+
+  const p = ultVideo.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {
+      // 若手機瀏覽器阻擋有聲播放，改以靜音重試；仍失敗則直接跳過防卡死
+      ultVideo.muted = true;
+      ultVideo.play().catch(() => stopUltCutscene());
+    });
+  }
+}
+
+if (ultVideo) {
+  ultVideo.addEventListener('ended', stopUltCutscene);
+  ultVideo.addEventListener('error', stopUltCutscene);
+}
+if (ultVideoOverlay) {
+  ultVideoOverlay.addEventListener('click', stopUltCutscene);
+  ultVideoOverlay.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    stopUltCutscene();
+  }, { passive: false });
+}
+
 // 長按蓄力拋球狀態
 const serveCharge = { active: false, time: 0, ratio: 0, maxTime: 1.85 };
 // 長按蓄力攔網狀態（貼網時按住扣球鍵蓄力，放開依蓄力比例與跳躍力起跳）
@@ -1803,7 +1892,7 @@ btnSpikeEl.addEventListener('touchstart', (e) => { e.preventDefault(); startSpik
 btnSpikeEl.addEventListener('touchend', (e) => { e.preventDefault(); endSpikeOrServeCharge(); }, { passive: false });
 btnSpikeEl.addEventListener('touchcancel', (e) => { e.preventDefault(); endSpikeOrServeCharge(); }, { passive: false });
 btnSpikeEl.addEventListener('mousedown', (e) => { e.preventDefault(); startSpikeOrServeCharge(); });
-window.addEventListener('mouseup', () => { if (serveCharge.active) endSpikeOrServeCharge(); });
+window.addEventListener('mouseup', () => { if (serveCharge.active || blockCharge.active) endSpikeOrServeCharge(); });
 
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
@@ -1845,6 +1934,7 @@ function createPlayer(x, side, cfg) {
     agitationStacks: 0,
     kusumotoCounterTimer: 0,
     airTime: 0,
+    hasPlayedUlt: false,
     lastSetPeakY: GROUND_Y,
     color: cfg.color,
     backColor: cfg.backColor,
@@ -1875,6 +1965,7 @@ function createPlayer(x, side, cfg) {
     hasSpikedInAir: false,
     isBlocking: false,
     blockMode: 'neutral', // 'neutral' | 'soft' | 'hard'
+    isBoomJump: false,
     airDriftDist: 0,
     spikeAngleBias: 0,
     assistTargetX: null,
@@ -1961,6 +2052,8 @@ const ball = {
   floatPhase: 0,
   spikePower: 0,
   spikeKmh: 0,
+  noTouchSpike: false,
+  isServeAceCandidate: false,
   squash: 0,       // 拍扁程度 (0 ~ 1)
   squashAngle: 0   // 拍扁軸向（垂直於扣球飛行方向）
 };
@@ -1975,6 +2068,8 @@ function resetTouchRule() {
   touchSide = null;
   lastTouchPlayer = null;
   ball.isTouchBall = false;
+  ball.noTouchSpike = false;
+  ball.isServeAceCandidate = false;
 }
 
 // 回傳 false 代表犯規（四擊或連擊），已經直接判分結束該球
@@ -1992,6 +2087,8 @@ function recordBallTouch(p, isBlock = false) {
     teamTouches = 1;
     lastTouchPlayer = p;
     ball.lastHitBy = p.side;
+    ball.noTouchSpike = false;
+    ball.isServeAceCandidate = false;
     return true;
   }
 
@@ -2250,6 +2347,7 @@ function resetRally(scorer, fullReset = false) {
       p.nikolovStacks = 0;
       p.agitationStacks = 0;
       p.airTime = 0;
+      p.hasPlayedUlt = false;
       const baseCfg = CHARACTERS.find(c => c.id === p.id) || CHARACTERS[0];
       p.stats.atk = baseCfg.stats.atk;
       p.stats.spn = baseCfg.stats.spn;
@@ -2377,7 +2475,7 @@ function triggerAction(p, act) {
   if (p.state === 'dive' || p.state === 'recover' || p.state === 'broken') return false;
 
   if (rallyPhase === 'serve_ready') {
-    if (p.side !== serverSide) return false;
+    if (p.side !== serverSide || p.rolePos !== 'back') return false;
     if (act === 'spike') {
       tossBallForServe(p, 0.35);
       return true;
@@ -2390,12 +2488,14 @@ function triggerAction(p, act) {
   }
 
   if (rallyPhase === 'serve_toss') {
-    if (p.side === serverSide) {
+    if (p.side === serverSide && p.rolePos === 'back') {
       if (act === 'receive' && p.onGround) {
         executeFloatServe(p);
         return true;
       }
       if (act === 'dive') return false;
+    } else if (p.side === serverSide) {
+      return false;
     } else if (act !== 'receive' && act !== 'dive' && act !== 'spike') {
       return false;
     }
@@ -2461,24 +2561,40 @@ function triggerAction(p, act) {
       const moveRatio = Math.min(1, Math.abs(p.vx) / Math.max(120, p.derived.runSpeed));
       const runDir = Math.sign(p.vx);
       const isFullApproach = moveRatio >= 0.45;
-      // 攻擊步急煞：把水平助跑動能更強烈轉換成垂直起跳（最高 +18%）
+      const canBoomJump =
+        (p.stats.reachCm >= 355 && moveRatio >= 0.55) ||
+        (p.derived.vertCm >= 85 && moveRatio >= 0.78);
+
+      // 攻擊步急煞：把水平助跑動能更強烈轉換成垂直起跳（最高 +18%，音爆再 +7%）
       p.vx = p.vx * (isFullApproach ? 0.56 : 0.78);
-      p.vy = p.derived.jumpVel * (1 + moveRatio * 0.18);
+      p.vy = p.derived.jumpVel * (1 + moveRatio * 0.18) * (canBoomJump ? 1.07 : 1.0);
       p.onGround = false;
       p.state = 'jump';
       p.stateTimer = 0;
       p.takeoffAnim = isFullApproach ? 0.16 : 0.11;
       p.hasHitInState = false;
       p.hasSpikedInAir = false;
+      p.isBoomJump = canBoomJump;
       p.airDriftDist = 0;
       p.assistTargetX = null;
       p.handTrail = [];
       p.facing = p.side === 'L' ? 1 : -1;
-      spawnDust(p.x, GROUND_Y, Math.round(8 + moveRatio * 12), runDir, 1.15 + moveRatio * 0.5);
-      if (isFullApproach) {
-        spawnFloorMark(p.x + runDir * 10, 'rgba(255, 255, 255, 0.7)', 0.95);
+
+      if (canBoomJump) {
+        spawnDust(p.x, GROUND_Y, 22, runDir, 1.85);
+        spawnFloorMark(p.x, '#ffffff', 1.95);
+        spawnHitRing(p.x, GROUND_Y - 6, '#ffffff', true);
+        spawnHitRing(p.x, GROUND_Y - 6, '#ffe066', false);
+        spawnCallout(p.x, GROUND_Y - 92, 'BOOM JUMP!', '#ffffff', '音爆起跳');
+        addShake(6, 0.045);
+        sfx.boomJump(p.x);
+      } else {
+        spawnDust(p.x, GROUND_Y, Math.round(8 + moveRatio * 12), runDir, 1.15 + moveRatio * 0.5);
+        if (isFullApproach) {
+          spawnFloorMark(p.x + runDir * 10, 'rgba(255, 255, 255, 0.7)', 0.95);
+        }
+        if (p === player) sfx.squeak(p.x);
       }
-      if (p === player) sfx.squeak(p.x);
       return true;
         } else if (p.state === 'jump' && !p.hasSpikedInAir) {
       p.state = 'spike';
@@ -2653,6 +2769,7 @@ function updateEntity(p, moveVal, dt) {
     p.hasSpikedInAir = false;
     p.isBlocking = false;
     p.blockMode = 'neutral';
+    p.isBoomJump = false;
     p.airDriftDist = 0;
     if (wasAir && (p.state === 'jump' || p.state === 'spike' || p.state === 'post_spike')) {
       p.state = 'land';
@@ -2790,6 +2907,12 @@ function checkBallHit(p) {
         spin *= (1 + airDriftRatio * 0.12);
       }
 
+      // Boom Jump 音爆起跳額外扣球加成
+      if (p.isBoomJump) {
+        totalSpeed *= 1.07;
+        powerRating += 14;
+      }
+
       totalSpeed = Math.max(660, totalSpeed);
       spin = spin * p.derived.spinMul; // 套用角色旋轉力，萊昂的上旋會非常誇張
       let sol = solveNetSafeAngle(ball.x, ball.y, targetDeg, totalSpeed, spin, dirToNet, speedMul);
@@ -2851,6 +2974,8 @@ function checkBallHit(p) {
       ball.isSpike = powerRating >= 45;
       ball.isFloat = false;
       ball.spikePower = powerRating;
+      ball.noTouchSpike = ball.isSpike || isJumpServeHit;
+      ball.isServeAceCandidate = isJumpServeHit;
       ball.machDist = 0;
       ball.squash = 1.0; // 扣球瞬間將球狠狠拍扁在手上
       ball.squashAngle = Math.atan2(ball.vy, ball.vx);
@@ -2938,23 +3063,40 @@ function checkBallHit(p) {
       // 狂犬專屬技能：［弓身］滯空越久攻擊力越高（最多+30）＋［急躁］扣球威力隨機波動
       if (p.id === 'mad_dog') {
         const bowBonusAtk = Math.min(30, Math.round((p.airTime || 0) * 52));
-        if (bowBonusAtk > 0) {
-          const boostMul = Math.pow((p.stats.atk + bowBonusAtk) / p.stats.atk, 1.35);
+        const isFirstFullBowUlt = bowBonusAtk >= 30 && !p.hasPlayedUlt;
+        const totalBonusAtk = bowBonusAtk + (isFirstFullBowUlt ? 50 : 0);
+
+        if (totalBonusAtk > 0) {
+          const boostMul = Math.pow((p.stats.atk + totalBonusAtk) / p.stats.atk, 1.35);
           ball.vx *= boostMul;
           ball.vy *= boostMul;
-          ball.spikePower += bowBonusAtk * 0.45;
+          ball.spikePower += totalBonusAtk * 0.45;
           label = bowBonusAtk >= 20 ? `弓身爆發+${bowBonusAtk}!` : `弓身+${bowBonusAtk}`;
           color = '#ffffff';
         }
-        // 不穩定波動：-14%（急躁失常）到 +16%（超水準暴走）
-        const wildMul = 0.86 + Math.random() * 0.30;
+
+        // 每局首次滿弓（+30）扣球：播放專屬動畫、此球額外+50攻擊、鎖定正面暴走不失常
+        if (isFirstFullBowUlt) {
+          p.hasPlayedUlt = true;
+          playUltCutscene('maddog_ult.mp4');
+        }
+
+        // 不穩定波動：大招必為正面暴走（+8% ~ +16%）；一般情況為 -14% ~ +16%
+        const wildMul = isFirstFullBowUlt
+          ? (1.08 + Math.random() * 0.08)
+          : (0.86 + Math.random() * 0.30);
+
         ball.vx *= wildMul;
         ball.vy *= wildMul;
         ball.spikePower *= wildMul;
         ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
         if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
         updateSubStatsUI();
-        if (wildMul >= 1.11) {
+
+        if (isFirstFullBowUlt) {
+          label = '狂犬解放 +80!';
+          color = '#ffd43b';
+        } else if (wildMul >= 1.11) {
           label = '躁動暴走!';
           color = '#ffd43b';
         } else if (wildMul <= 0.90) {
@@ -3008,14 +3150,15 @@ function checkBallHit(p) {
       const isMangaBW = p.id === 'mad_dog';
       const whoTag = p.side === 'L' ? p.name : '電腦';
       updateLastSpikeHud(whoTag, isJumpServeHit ? '跳發' : '扣球', finalKmh);
-      const isSuper = finalKmh >= 84 || isVertical || isJumpServeHit || isPerfect;
-      hitstop = finalKmh >= 96 || isPerfect ? 0.095 : (isSuper ? 0.068 : 0.042);
+      const isMonster = finalKmh >= 112;
+      const isSuper = isMonster || finalKmh >= 84 || isVertical || isJumpServeHit || isPerfect;
+      hitstop = isMonster ? 0.118 : (finalKmh >= 96 || isPerfect ? 0.095 : (isSuper ? 0.068 : 0.042));
       if (isSuper) {
-        impactDim = isMangaBW ? 0.78 : (finalKmh >= 92 || isPerfect ? 0.68 : 0.42);
-        impactFlash = isPerfect ? 0.58 : (finalKmh >= 96 ? 0.42 : 0.25);
-        impactFlashColor = isMangaBW ? '#ffffff' : (isPerfect ? '#fff3bf' : '#ffffff');
-        addShake(isPerfect ? 15 : (finalKmh >= 96 ? 12 : 7), isPerfect ? 0.14 : (finalKmh >= 96 ? 0.09 : 0.04));
-        spawnSpeedFlash(ball.x, ball.y, isMangaBW ? '#0a0d12' : (isPerfect ? '#ffe066' : p.accent), Math.min(1.9, Math.max(1.05, (finalKmh - 58) / 28)));
+        impactDim = isMangaBW ? 0.78 : (isMonster ? 0.80 : (finalKmh >= 92 || isPerfect ? 0.68 : 0.42));
+        impactFlash = isMonster ? 0.65 : (isPerfect ? 0.58 : (finalKmh >= 96 ? 0.42 : 0.25));
+        impactFlashColor = isMangaBW ? '#ffffff' : (isMonster ? '#ffe066' : (isPerfect ? '#fff3bf' : '#ffffff'));
+        addShake(isMonster ? 19 : (isPerfect ? 15 : (finalKmh >= 96 ? 12 : 7)), isMonster ? 0.17 : (isPerfect ? 0.14 : (finalKmh >= 96 ? 0.09 : 0.04)));
+        spawnSpeedFlash(ball.x, ball.y, isMangaBW ? '#0a0d12' : (isMonster || isPerfect ? '#ffe066' : p.accent), Math.min(2.1, Math.max(1.05, (finalKmh - 58) / 28)));
       }
       spawnHitRing(ball.x, ball.y, isMangaBW ? '#0a0d12' : (isPerfect ? '#ffe066' : (isSuper ? p.accent : color)), isSuper);
       if (isPerfect || isMangaBW) {
@@ -3041,6 +3184,7 @@ function checkBallHit(p) {
       p.hasHitInState = true;
       p.assistTargetX = null;
       const prevLastHitBy = ball.lastHitBy;
+      const prevAttacker = lastTouchPlayer;
       if (!recordBallTouch(p, false)) return;
       const incomingKmh = ball.isSpike ? ball.spikeKmh : 0;
       const incomingWeight = ball.isSpike ? Math.min(1.5, Math.max(0.2, (incomingKmh - 55) / 70)) : 0;
@@ -3057,7 +3201,7 @@ function checkBallHit(p) {
       }
 
       if (ball.isSpike && prevLastHitBy !== p.side) {
-        const attacker = prevLastHitBy === 'L' ? (lastTouchPlayer || player) : (lastTouchPlayer || cpu);
+        const attacker = prevAttacker || (prevLastHitBy === 'L' ? player : cpu);
         const leonBreakMul = attacker && attacker.id === 'leon' ? 1.25 : 1.0;
         const rawDmg = (22 + ball.spikePower * 0.46) * leonBreakMul;
         const defBonus = p.id === 'kusumoto' ? 0.65 : (isFatty ? 0.70 : 1.0); // 楠本減傷35%、小胖肉盾減傷30%
@@ -3236,6 +3380,7 @@ function checkBallHit(p) {
     const seg = distToSegment(ctxHit.hx, ctxHit.hy, ball.prevX, ball.prevY, ball.x, ball.y);
     if (ctxHit.inRange || seg.dist < 92) {
       p.hasHitInState = true;
+      if (!recordBallTouch(p, false)) return;
       const moveAim = p === player ? getPlayerMoveInput() * dirToNet : 0;
       const tipSpd = Math.max(400, (510 + moveAim * 90) * (0.9 + 0.1 * speedMul));
       const sol = solveNetSafeAngle(ball.x, ball.y, -28, tipSpd, 18, dirToNet, speedMul);
@@ -3275,9 +3420,11 @@ function checkBallHit(p) {
 
     if (seg.dist < hitRadius && ball.y < NET_TOP_Y + 42 && ball.y > p.y - 160) {
       p.hasHitInState = true;
+      const prevLastHitBy = ball.lastHitBy;
+      const prevAttacker = lastTouchPlayer;
       recordBallTouch(p, true); // 攔網不計入三次觸球，也不算連擊
       const incomingKmh = ball.isSpike ? ball.spikeKmh : 60;
-      const attacker = ball.lastHitBy === 'L' ? player : cpu;
+      const attacker = prevAttacker || (prevLastHitBy === 'L' ? player : cpu);
       const atkDiff = attacker.stats.atk - p.stats.atk; // 雙方攻擊力差距
 
       // 指尖擦邊判定（僅限硬攔網與中性/直上直下攔網，且來球為扣球）
@@ -3787,24 +3934,28 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
   const labelX = Math.max(WORLD_LEFT + 70, Math.min(WORLD_RIGHT - 70, ball.x));
   if (playerWon) {
     scoreL++; lastScorer = 'L'; scoreLEl.textContent = scoreL;
-    if (cpu.id === 'mad_dog') {
-      cpu.agitationStacks = (cpu.agitationStacks || 0) + 1;
-      cpu.stats.atk += 2;
-      cpu.stats.spn += 3;
-      cpu.stats.reachCm += 1;
-      cpu.derived = computeDerived(cpu.stats, cpu.heightCm, false);
-      spawnCallout(cpu.x, cpu.y - 138, '躁動!', '#ffd43b', '+2 ATK / +3 SPN / +1cm');
-    }
+    teamR.forEach(m => {
+      if (m.id === 'mad_dog') {
+        m.agitationStacks = (m.agitationStacks || 0) + 1;
+        m.stats.atk += 2;
+        m.stats.spn += 3;
+        m.stats.reachCm += 1;
+        m.derived = computeDerived(m.stats, m.heightCm, false);
+        spawnCallout(m.x, m.y - 138, '躁動!', '#ffd43b', '+2 ATK / +3 SPN / +1cm');
+      }
+    });
   } else {
     scoreR++; lastScorer = 'R'; scoreREl.textContent = scoreR;
-    if (player.id === 'mad_dog') {
-      player.agitationStacks = (player.agitationStacks || 0) + 1;
-      player.stats.atk += 2;
-      player.stats.spn += 3;
-      player.stats.reachCm += 1;
-      player.derived = computeDerived(player.stats, player.heightCm, false);
-      spawnCallout(player.x, player.y - 138, '躁動!', '#ffd43b', '+2 ATK / +3 SPN / +1cm');
-    }
+    teamL.forEach(m => {
+      if (m.id === 'mad_dog') {
+        m.agitationStacks = (m.agitationStacks || 0) + 1;
+        m.stats.atk += 2;
+        m.stats.spn += 3;
+        m.stats.reachCm += 1;
+        m.derived = computeDerived(m.stats, m.heightCm, false);
+        spawnCallout(m.x, m.y - 138, '躁動!', '#ffd43b', '+2 ATK / +3 SPN / +1cm');
+      }
+    });
   }
 
   // 檢查是否分出勝負（搶 15 分，需領先至少 2 分）
@@ -3829,15 +3980,34 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
   const isMatchPointR = scoreR >= WIN_SCORE - 1 && scoreR > scoreL;
   const mpText = (isMatchPointL || isMatchPointR) ? 'MATCH POINT 賽末點' : '';
 
+  const isAce = !isOut && !forceWinner && ball.isServeAceCandidate;
+  const isNoTouch = !isOut && !forceWinner && !isAce && ball.noTouchSpike;
+
+  if (isAce || isNoTouch) {
+    crowdCheer = Math.max(crowdCheer, 1.65);
+    impactFlash = Math.max(impactFlash, 0.28);
+    impactFlashColor = '#fff3bf';
+    addShake(11, 0.06);
+    sfx.cheer(true);
+  }
+
   if (playerWon) {
     if (isOut) {
       spawnCallout(labelX, GROUND_Y - 52, 'OUT! 對手出界', '#51cf66', mpText || '你得分');
+    } else if (isAce) {
+      spawnCallout(labelX, GROUND_Y - 58, 'SERVICE ACE!', '#ff922b', mpText || `發球直接得分・${ball.spikeKmh} km/h`);
+    } else if (isNoTouch) {
+      spawnCallout(labelX, GROUND_Y - 58, 'NO TOUCH!', '#ffe066', mpText || `無人碰球・${ball.spikeKmh} km/h`);
     } else {
       spawnCallout(labelX, GROUND_Y - 46, '得分!', '#ffe066', mpText || (ball.spikeKmh >= 95 ? `${ball.spikeKmh} km/h` : ''));
     }
   } else {
     if (isOut) {
       spawnCallout(labelX, GROUND_Y - 52, 'OUT! 出界', '#ff6b6b', mpText || '電腦得分');
+    } else if (isAce) {
+      spawnCallout(labelX, GROUND_Y - 58, 'ACE!', '#ff6b6b', mpText || `對手發球得分・${ball.spikeKmh} km/h`);
+    } else if (isNoTouch) {
+      spawnCallout(labelX, GROUND_Y - 58, 'NO TOUCH!', '#ff8787', mpText || `${ball.spikeKmh} km/h`);
     } else {
       spawnCallout(labelX, GROUND_Y - 46, '電腦得分', '#74c0fc', mpText);
     }
@@ -3850,7 +4020,7 @@ function updateBall(dt) {
   ball.prevY = ball.y;
 
   if (rallyPhase === 'serve_ready') {
-    const srv = serverSide === 'L' ? player : cpu;
+    const srv = serverSide === 'L' ? teamL[0] : teamR[0];
     ball.x = srv.x + srv.facing * 24;
     ball.y = srv.y - 68 + Math.sin(srv.animTime * 4.2) * 2.2;
     ball.prevX = ball.x; ball.prevY = ball.y;
@@ -3910,8 +4080,12 @@ function updateBall(dt) {
     ball.x += ball.vx * subDt;
     ball.y += ball.vy * subDt;
     if (rallyPhase === 'playing' && !ball.isSpike) {
-      if (ball.lastHitBy === 'L' && ball.y < player.lastSetPeakY) player.lastSetPeakY = ball.y;
-      if (ball.lastHitBy === 'R' && ball.y < cpu.lastSetPeakY) cpu.lastSetPeakY = ball.y;
+      if (ball.lastHitBy === 'L') {
+        teamL.forEach(m => { if (ball.y < m.lastSetPeakY) m.lastSetPeakY = ball.y; });
+      }
+      if (ball.lastHitBy === 'R') {
+        teamR.forEach(m => { if (ball.y < m.lastSetPeakY) m.lastSetPeakY = ball.y; });
+      }
     }
     ball.angle += ball.spin * subDt;
     ball.spin *= Math.pow(0.91, subDt);
@@ -4011,7 +4185,7 @@ function updateBall(dt) {
 function drawMikasaBall(targetCtx, x, y, r, angle, vx = 0, vy = 0) {
   const spd = Math.hypot(vx, vy);
   const stretch = spd > 980 ? Math.min(1.32, 1 + (spd - 980) / 1450) : 1;
-  const sq = (typeof ball !== 'undefined' && targetCtx === ctx) ? (ball.squash || 0) : 0;
+  const sq = (typeof ball !== 'undefined' && (targetCtx === ctx || targetCtx === bCtx)) ? (ball.squash || 0) : 0;
 
   targetCtx.save();
   targetCtx.translate(x, y);
@@ -4133,6 +4307,20 @@ function drawBallRibbon(targetCtx, trail, r) {
         targetCtx.lineTo(b.x + nx * off, b.y + ny * off);
         targetCtx.moveTo(a.x - nx * off, a.y - ny * off);
         targetCtx.lineTo(b.x - nx * off, b.y - ny * off);
+        targetCtx.stroke();
+      }
+
+      // 112+ km/h 暴扣專屬閃電鋸齒電弧
+      if (b.kmh >= 112 && ratio > 0.35 && i % 2 === 1) {
+        const zig = ((i % 4 === 1) ? 1 : -1) * r * (1.2 + ratio * 0.9);
+        const mx = (a.x + b.x) * 0.5 + nx * zig;
+        const my = (a.y + b.y) * 0.5 + ny * zig;
+        targetCtx.strokeStyle = `rgba(255, 232, 102, ${ratio * 0.95})`;
+        targetCtx.lineWidth = 2.6;
+        targetCtx.beginPath();
+        targetCtx.moveTo(a.x, a.y);
+        targetCtx.lineTo(mx, my);
+        targetCtx.lineTo(b.x, b.y);
         targetCtx.stroke();
       }
     }
@@ -5075,7 +5263,7 @@ const previewActor = createPlayer(0, 'L', CHARACTERS[0]);
 let previewTimer = 0;
 
 function renderStatBars(stats, isCustom = false) {
-  const cfg = CHARACTERS[selectedCharIdx];
+  const cfg = getCurrentPreviewCharCfg();
   const curH = cfg.heightCm || BASE_HEIGHT_CM;
   const curW = cfg.weightKg || 80;
   const rows = [
@@ -5961,18 +6149,34 @@ function draw(dt) {
       if (ctxHit.inRange) {
         const isServeToss = rallyPhase === 'serve_toss' && serverSide === 'L';
         const isSweet = ctxHit.dist < 46 && ctxHit.dy >= -14 && ctxHit.dy <= 24;
+        const isDeep = !isServeToss && ctxHit.dx < -14 && ctxHit.dy < 28;
         const shrink = Math.max(0, Math.min(1, ctxHit.dist / 95));
+        const ringColor = ctxHit.canVertical
+          ? '#ff5252'
+          : (isSweet ? '#ffe066' : (isDeep ? '#74c0fc' : (isServeToss ? '#ff922b' : '#ffffff')));
+        const zoneTag = isServeToss
+          ? '跳發'
+          : (ctxHit.canVertical ? '釘地!' : (isSweet ? 'PERFECT' : (isDeep ? '長線' : '')));
+
         ctx.save();
-        ctx.strokeStyle = isSweet ? '#ffe066' : (isServeToss ? '#ff922b' : (ctxHit.canVertical ? '#ff5252' : '#fff'));
-        ctx.globalAlpha = isSweet ? 0.95 : 0.68;
-        ctx.lineWidth = isSweet ? 3.6 : 2.2;
+        ctx.strokeStyle = ringColor;
+        ctx.globalAlpha = (isSweet || ctxHit.canVertical) ? 0.96 : 0.72;
+        ctx.lineWidth = (isSweet || ctxHit.canVertical) ? 3.6 : 2.2;
         ctx.beginPath();
         ctx.arc(ball.x, ball.y, ball.r + 4 + shrink * 24, 0, Math.PI * 2);
         ctx.stroke();
-        if (isSweet) {
+        if (isSweet || ctxHit.canVertical) {
           ctx.beginPath();
           ctx.arc(ball.x, ball.y, ball.r + 2, 0, Math.PI * 2);
           ctx.stroke();
+        }
+        if (zoneTag) {
+          ctx.font = 'italic 900 11px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0a0d14';
+          ctx.fillText(zoneTag, ball.x + 1, ball.y - ball.r - 11);
+          ctx.fillStyle = ringColor;
+          ctx.fillText(zoneTag, ball.x, ball.y - ball.r - 12);
         }
         ctx.restore();
       }
@@ -6076,7 +6280,7 @@ function draw(dt) {
   // 最頂層獨立繪製排球（對戰時永遠在所有 HUD 與技能欄上方）
   if (gameMode === 'play' && bCtx) {
     bCtx.save();
-    bCtx.translate(vw / 2, vh / 2);
+    bCtx.translate(vw / 2 + shakeX, vh / 2 + shakeY);
     bCtx.scale(effScale, effScale);
     bCtx.translate(-camX, -camY);
     drawMikasaBall(bCtx, ball.x, ball.y, ball.r, ball.angle, ball.vx, ball.vy);
@@ -6089,7 +6293,7 @@ function loop(now) {
   lastTime = now;
   dt = Math.min(dt, 0.033);
 
-  if (!isPortrait()) {
+  if (!isPortrait() && !isCutscenePlaying) {
     if (crowdCheer > 0) crowdCheer = Math.max(0, crowdCheer - dt * 1.1);
     if (impactDim > 0) impactDim = Math.max(0, impactDim - dt * 2.2);
     if (impactFlash > 0) impactFlash = Math.max(0, impactFlash - dt * 5.8);
