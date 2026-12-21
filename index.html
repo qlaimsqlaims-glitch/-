@@ -1264,7 +1264,8 @@ const BASE_HEIGHT_CM = 185; // 骨骼原始基準身高 (scale = 1.0)
 function getHeightScale(heightCm) {
   return (heightCm || BASE_HEIGHT_CM) / BASE_HEIGHT_CM;
 }
-function getBodyBulk(heightCm, weightKg) {
+function getBodyBulk(heightCm, weightKg, id = '') {
+  if (id === 'fatty') return 1.72; // 小胖專屬：明顯比其他角色胖很多
   const hM = (heightCm || BASE_HEIGHT_CM) / 100;
   const w = weightKg || 80;
   const bmi = w / (hM * hM);
@@ -1273,6 +1274,22 @@ function getBodyBulk(heightCm, weightKg) {
 }
 
 const CHARACTERS = [
+  {
+    id: 'fatty',
+    num: '67',
+    name: '小胖',
+    role: 'A 佛系重坦',
+    heightCm: 180,
+    weightKg: 150,
+    trait: '【180cm／150kg｜球感極好的移動盾牆】［肉盾吸收］接球範圍大幅增加且減傷30%，球打在身上也能自動緩衝彈起。［不動如山］速度極慢、幾乎無法魚躍救遠球，但站立接球不會被破防擊退。［神之手腕］幾乎跳不起來，扣球接近站著扣，但手腕極好，擁有超高旋轉與貼網急墜球感。',
+    color: '#f5d2be',       // 膚色
+    backColor: '#c9a48e',   // 後側肢體陰影膚色
+    shortsColor: '#0e0e11', // 黑色美津農短褲
+    accent: '#18181b',      // 黑色短袖
+    numColor: '#ffffff',    // 白色背號
+    noGear: true,           // 無其他配飾
+    stats: { atk: 135, def: 255, spd: 35, reachCm: 252, spn: 248 }
+  },
   {
     id: 'leon',
     num: '7',
@@ -1365,8 +1382,9 @@ function computeDerived(stats, heightCm = BASE_HEIGHT_CM, isLeon = false) {
   // 站立摸高估算（萊昂臂展更長，係數 1.33，一般 1.30）
   const standingReachCm = heightCm * (isLeon ? 1.33 : 1.30);
   const targetReachCm = stats.reachCm || 335;
-  // 實際需要跳躍的垂直高度（限制最低 40cm、最高 140cm 避免異常）
-  const vertCm = Math.max(40, Math.min(140, targetReachCm - standingReachCm));
+  // 實際需要跳躍的垂直高度（一般最低 40cm，小胖最低允許至 18cm）
+  const minVert = targetReachCm < 270 ? 18 : 40;
+  const vertCm = Math.max(minVert, Math.min(140, targetReachCm - standingReachCm));
   const vertPx = vertCm * PX_PER_CM;
   // 依據 v0 = -sqrt(2 * g * h) 計算真實起跳初速，保留一點滯空手感
   const exactJumpVel = -Math.sqrt(2 * GRAVITY * vertPx);
@@ -2927,6 +2945,19 @@ function checkBallHit(p) {
         }
       }
 
+      // 小胖專屬技能：［神之手腕］低空/站扣也能打出超高旋轉與貼網急墜球
+      if (p.id === 'fatty' && !isJumpServeHit) {
+        ball.spin *= 1.38;
+        ball.vx *= 0.96;
+        ball.vy += 120; // 手腕下壓讓球過網後更急墜
+        ball.spikePower *= 1.08;
+        ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
+        if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
+        updateSubStatsUI();
+        label = isPerfect ? '神之手腕!' : '手腕甩扣!';
+        color = '#ffe066';
+      }
+
       // 楠本岳專屬技能：［無縫轉換］接球後 6 秒內攻擊力 +18 ＋［借手出界］對手網前攔網時強化打手得分
       if (p.id === 'kusumoto') {
         let boosted = false;
@@ -2980,13 +3011,14 @@ function checkBallHit(p) {
   }
     // 2. 接球（強化破防亂噴 + 依來球重量墊高，限制不可隔網接球）
   else if (p.state === 'receive' && ballOnOwnSideForHit) {
+    const isFatty = p.id === 'fatty';
     const hx = p.x + dirToNet * 20;
     const hy = p.y - 46;
     const seg = distToSegment(hx, hy, ball.prevX, ball.prevY, ball.x, ball.y);
-    const hitInHeight = (seg.cy >= p.y - 90 && seg.cy <= p.y - 4);
-    const hitInX = Math.abs(seg.cx - hx) < 98;
+    const hitInHeight = (seg.cy >= p.y - (isFatty ? 112 : 90) && seg.cy <= p.y - 4);
+    const hitInX = Math.abs(seg.cx - hx) < (isFatty ? 128 : 98);
 
-    if (hitInX && hitInHeight && seg.dist < 90) {
+    if (hitInX && hitInHeight && seg.dist < (isFatty ? 118 : 90)) {
       p.hasHitInState = true;
       p.assistTargetX = null;
       const prevLastHitBy = ball.lastHitBy;
@@ -2998,13 +3030,13 @@ function checkBallHit(p) {
         const attacker = prevLastHitBy === 'L' ? (lastTouchPlayer || player) : (lastTouchPlayer || cpu);
         const leonBreakMul = attacker && attacker.id === 'leon' ? 1.25 : 1.0;
         const rawDmg = (22 + ball.spikePower * 0.46) * leonBreakMul;
-        const defBonus = p.id === 'kusumoto' ? 0.65 : 1.0; // 世界級防守減傷 35%
+        const defBonus = p.id === 'kusumoto' ? 0.65 : (isFatty ? 0.70 : 1.0); // 楠本減傷35%、小胖肉盾減傷30%
         const dmg = Math.round(rawDmg * p.derived.guardDmgMul * defBonus);
         p.guard = Math.max(0, p.guard - dmg);
         p.guardDelay = 2.6;
 
-        // 破防：隨機亂噴（可能噴高出界、急墜平噴、或向後方飛出極難救回）
-        if (p.guard <= 0) {
+        // 破防：隨機亂噴（小胖［不動如山］站立接球不會被破防擊退）
+        if (p.guard <= 0 && !isFatty) {
           p.state = 'broken'; p.stateTimer = 0.60;
           p.vx = -dirToNet * (210 + Math.random() * 90);
 
@@ -3038,15 +3070,27 @@ function checkBallHit(p) {
       const outBonus = (p.side === 'L' && p.x < COURT_LEFT) ? (COURT_LEFT - p.x) * 0.48
         : (p.side === 'R' && p.x > COURT_RIGHT) ? (p.x - COURT_RIGHT) * 0.48 : 0;
 
-      // 2v2 節奏：第 1 擊(接球)墊高並朝自家場內集中，避免在網前直接過網；第 2 擊(舉球)精準托高到網前準備扣球
+      // 2v2 節奏：第 1 擊(接球)墊高並朝自家場內集中；第 2 擊(舉球)依隊友類型調整落點
       const heavyLift = incomingWeight * 165;
       if (teamTouches === 2) {
-        const setTargetX = dirToNet > 0 ? (NET_X - 88) : (NET_X + 88);
+        const myTeam = p.side === 'L' ? teamL : teamR;
+        const mate = myTeam.find(m => m !== p);
+        const settingForFatty = mate && mate.id === 'fatty';
+
+        // 小胖速度慢且跳不高：舉開網一點(離網205px)且高度放低，讓他站著也能發揮［神之手腕］
+        const netOffset = settingForFatty ? 205 : 88;
+        const setTargetX = dirToNet > 0 ? (NET_X - netOffset) : (NET_X + netOffset);
         const setDx = setTargetX - ball.x;
         ball.vx = Math.max(-420, Math.min(420, setDx * 0.92));
-        ball.vy = -880;
+        ball.vy = settingForFatty ? -660 : -880;
         ball.spin = 0;
-        spawnCallout(p.x, p.y - 98, 'TOSS!', '#74c0fc', '網前舉球');
+        spawnCallout(
+          p.x,
+          p.y - 98,
+          'TOSS!',
+          settingForFatty ? '#ffe066' : '#74c0fc',
+          settingForFatty ? '開網舉球' : '網前舉球'
+        );
       } else {
         const distFromNet = Math.abs(NET_X - seg.cx);
         if (distFromNet < 210) {
@@ -3281,6 +3325,42 @@ function checkBallHit(p) {
         impactDim = 0.3;
         spawnHitRing(seg.cx, seg.cy, '#74c0fc', true);
       }
+    }
+  }
+  // 5. 小胖專屬被動：［肉盾吸收］沒按接球時，球直接打在身上也能自動緩衝墊高
+  else if (
+    p.id === 'fatty' &&
+    p.onGround &&
+    ballOnOwnSideForHit &&
+    ball.lastHitBy !== p.side &&
+    rallyPhase === 'playing' &&
+    (p.state === 'idle' || p.state === 'run')
+  ) {
+    const bx = p.x;
+    const by = p.y - 48;
+    const seg = distToSegment(bx, by, ball.prevX, ball.prevY, ball.x, ball.y);
+    if (seg.dist < 56) {
+      if (!recordBallTouch(p, false)) return;
+      const incomingKmh = ball.isSpike ? ball.spikeKmh : 0;
+      const dmg = Math.round((12 + ball.spikePower * 0.25) * p.derived.guardDmgMul * 0.70);
+      p.guard = Math.max(10, p.guard - dmg);
+      p.guardDelay = 2.0;
+
+      // 自動穩穩墊高到自家場內
+      ball.vx = dirToNet * 95;
+      ball.vy = -890;
+      ball.spin = 0;
+      ball.lastHitBy = p.side;
+      ball.isSpike = false;
+      ball.isFloat = false;
+      ball.spikePower = 0;
+      ball.spikeKmh = 0;
+      p.lastSetPeakY = ball.y;
+      rallyCount++; updateSubStatsUI();
+      hitstop = 0.032;
+      spawnHitRing(seg.cx, seg.cy, '#ffe066', true);
+      spawnCallout(p.x, p.y - 110, '肉盾吸收!', '#ffe066', '打在身上也能接');
+      sfx.receive(incomingKmh, seg.cx);
     }
   }
 }
@@ -4200,10 +4280,19 @@ function getTargetPoseAngles(p, opts = {}) {
     const isNikolov = p.id === 'nikolov';
     const isKusumoto = p.id === 'kusumoto';
     const isMadDog = p.id === 'mad_dog';
+    const isFatty = p.id === 'fatty';
     const isCustom = p.id === 'custom';
     const heightRatio = Math.max(0, Math.min(1, ((p.heightCm || 185) - 165) / 55));
 
-    const bowPose = isMadDog
+    const bowPose = isFatty
+      ? {
+          // 小胖專屬：沒有核心力量、不折腰也不勾腿，站直純靠肩膀與手腕準備甩球
+          torso: -1.52, spineBend: 2.0,
+          lThigh: 1.56, lShin: 1.66, rThigh: 1.48, rShin: 1.62,
+          lUArm: guideAng, lFArm: guideAng + 0.18, lWrist: -0.25,
+          rUArm: -2.42, rFArm: -1.96, rWrist: -1.08
+        }
+      : isMadDog
       ? {
           // 狂犬極限弓身（對照漫畫）：軀幹大幅後仰倒折成 C 字形、雙腿極致後勾、右臂往後下方甩開反折
           torso: -2.68, spineBend: 52.0,
@@ -4296,10 +4385,19 @@ function getTargetPoseAngles(p, opts = {}) {
     const isNikolov = p.id === 'nikolov';
     const isKusumoto = p.id === 'kusumoto';
     const isMadDog = p.id === 'mad_dog';
+    const isFatty = p.id === 'fatty';
     const isCustom = p.id === 'custom';
     const heightRatio = Math.max(0, Math.min(1, ((p.heightCm || 185) - 165) / 55));
 
-    const drawPose = isMadDog
+    const drawPose = isFatty
+      ? {
+          // 小胖專屬站扣蓄力：軀幹幾乎保持垂直、純手臂抬起、手腕後折
+          torso: -1.48, spineBend: 1.5,
+          lThigh: 1.54, lShin: 1.64, rThigh: 1.46, rShin: 1.60,
+          lUArm: -0.82, lFArm: -0.68, lWrist: -0.20,
+          rUArm: -2.38, rFArm: -1.92, rWrist: -1.12
+        }
+      : isMadDog
       ? {
           // 狂犬極限弓身蓄力（與 bowPose 對齊）
           torso: -2.70, spineBend: 54.0,
@@ -4618,7 +4716,7 @@ function drawStickman(targetCtx, p, dt, opts = {}) {
   };
 
   const openSpread = (isBowDraw || p.state === 'spike' || p.state === 'dive') ? 1.0 : 0.2;
-  const bulk = getBodyBulk(p.heightCm, p.weightKg);
+  const bulk = getBodyBulk(p.heightCm, p.weightKg, p.id);
 
   // 後側腿與手
   drawTaperedLimb(targetCtx, hip, lK, 9.0 * bulk, 6.2 * bulk, p.backColor);
@@ -4665,6 +4763,15 @@ function drawStickman(targetCtx, p, dt, opts = {}) {
   targetCtx.moveTo(waistPt.x - 3.6, waistPt.y);
   targetCtx.quadraticCurveTo(spineCtrl.x - 4.0, spineCtrl.y, chestTop.x - 4.2, chestTop.y);
   targetCtx.stroke();
+
+  // 小胖專屬：圓滾滾的肚子（黑色短袖包覆）
+  if (p.id === 'fatty') {
+    const bellyPt = quadPt(hip, spineCtrl, shoulder, 0.42);
+    targetCtx.fillStyle = p.accent;
+    targetCtx.beginPath();
+    targetCtx.ellipse(bellyPt.x + 4.8, bellyPt.y + 1.2, 11.5, 13.5, 0.12, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
 
   // 頭部＋動漫刺蝟短髮剪影
   targetCtx.save();
