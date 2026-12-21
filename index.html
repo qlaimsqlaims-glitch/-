@@ -3546,26 +3546,42 @@ function updateTeamAI(p, mate, oppTeam, dt) {
 
   const landingX = predictLandingX(GROUND_Y - 50, side);
 
-  // 情境 A：第 0 擊（接對方的球，或救自家攔網 TOUCH 噴出去的球）
+  // 情境 A：第 0 擊（接發球／接對手扣球）：改為雙人共同分擔，優先讓「距離近且體力較高」的人去接
   if (touchesSoFar === 0) {
     const myDist = Math.abs(landingX - p.x);
     const mateDist = Math.abs(landingX - mate.x);
-    const mateIsAtNet = Math.abs(mate.x - NET_X) < 190;
-    const shouldTake = isTouchSave || !isFront || mateIsAtNet || (myDist < 130 && myDist < mateDist - 25);
+    const myGuardPct = p.guard / Math.max(1, p.derived.maxGuard);
+    const mateGuardPct = mate.guard / Math.max(1, mate.derived.maxGuard);
+
+    // 計算「搶球優先分數」（距離越近 + 體力越健康，分數越小＝越優先接球）
+    // 如果其中一人體力低於 35%，會大幅加罰距離，讓另一個體力夠的隊友主動補位搶接！
+    const myPenalty = myGuardPct < 0.35 ? 210 : (1 - myGuardPct) * 90;
+    const matePenalty = mateGuardPct < 0.35 ? 210 : (1 - mateGuardPct) * 90;
+    const myScore = myDist + myPenalty;
+    const mateScore = mateDist + matePenalty;
+
+    // 1. Touch 球兩個都積極救
+    // 2. 否則由優先分數較小者主接；若隊友是玩家且不在球附近，AI 也會補上
+    const mateIsPlayer = !mate.isAI;
+    const shouldTake = isTouchSave || myScore <= mateScore || (mateIsPlayer && mateDist > 165);
 
     if (shouldTake) {
-      const rushSpd = isTouchSave ? 1.0 : 0.94;
+      const rushSpd = isTouchSave ? 1.0 : 0.96;
       if (Math.abs(landingX - p.x) > 12) move = landingX > p.x ? rushSpd : -rushSpd;
-      if (p.onGround && ball.vy > 0 && ball.y >= GROUND_Y - (isTouchSave ? 140 : 110) && ball.y <= GROUND_Y - 10) {
-        if (Math.abs(ball.x - p.x) < (isTouchSave ? 105 : 88)) {
+      if (p.onGround && ball.vy > 0 && ball.y >= GROUND_Y - (isTouchSave ? 140 : 115) && ball.y <= GROUND_Y - 10) {
+        if (Math.abs(ball.x - p.x) < (isTouchSave ? 105 : 92)) {
           triggerAction(p, 'receive');
-        } else if (Math.abs(ball.x - p.x) < (isTouchSave ? 250 : 185) && ball.y > GROUND_Y - 92) {
+        } else if (Math.abs(ball.x - p.x) < (isTouchSave ? 250 : 195) && ball.y > GROUND_Y - 94) {
           p.facing = ball.x > p.x ? 1 : -1;
           triggerAction(p, 'dive');
         }
       }
-    } else if (Math.abs(homeX - p.x) > 18) {
-      move = homeX > p.x ? 0.68 : -0.68;
+    } else {
+      // 不主接的那個人也不要呆站網前，往落點方向微幅靠攏保護（避免主接者漏球或噴球）
+      const coverX = side === 'L'
+        ? Math.max(COURT_LEFT + 90, Math.min(NET_X - 85, landingX + 120))
+        : Math.max(NET_X + 85, Math.min(COURT_RIGHT - 90, landingX - 120));
+      if (Math.abs(coverX - p.x) > 20) move = coverX > p.x ? 0.65 : -0.65;
     }
     updateEntity(p, move, dt);
     return;
@@ -3595,7 +3611,9 @@ function updateTeamAI(p, mate, oppTeam, dt) {
 
   // 情境 C：第 2 擊已完成（隊友剛舉好球）-> 拉開助跑距離，邊衝刺邊往前飛躍起跳扣球！
   if (touchesSoFar === 2 && mateJustTouched) {
-    const approachDist = 110; // 在球的後方約 110px 開始起跳
+    const isFatty = p.id === 'fatty';
+    // 小胖跳不高且滯空短，不需要拉開 110px 大助跑，貼近球的落點後方 45px 準備站扣
+    const approachDist = isFatty ? 45 : 110;
     const jumpSpotX = side === 'L'
       ? Math.max(COURT_LEFT + 50, Math.min(NET_X - 135, ball.x - approachDist))
       : Math.max(NET_X + 135, Math.min(COURT_RIGHT - 50, ball.x + approachDist));
@@ -3613,12 +3631,20 @@ function updateTeamAI(p, mate, oppTeam, dt) {
         }
       }
 
-      // 在球後方 65~155px 且球準備下落時，帶著全速衝刺動能起跳（會自動觸發高強度助跑起跳加成與殘影塵土）
-      const readyToJump =
-        ball.vy > -220 &&
-        ball.y < 380 &&
-        distToBall >= 60 &&
-        distToBall <= 160;
+      // 小胖專屬起跳時機：只要球開始下落（vy > 60）且降到高度 300 以下、在前後合理範圍內就起跳
+      const readyToJump = isFatty
+        ? (
+            ball.vy > 60 &&
+            ball.y >= 300 &&
+            ball.y <= GROUND_Y - 50 &&
+            Math.abs(distToBall) <= 135
+          )
+        : (
+            ball.vy > -220 &&
+            ball.y < 380 &&
+            distToBall >= 60 &&
+            distToBall <= 160
+          );
 
       if (readyToJump) {
         triggerAction(p, 'spike');
@@ -3628,7 +3654,7 @@ function updateTeamAI(p, mate, oppTeam, dt) {
       const ctxHit = evaluateSpikeContext(p);
       const airDiff = (ball.x - (p.x + dirToNet * 24)) * dirToNet;
       if (Math.abs(airDiff) > 10) move = airDiff > 0 ? dirToNet * 0.85 : -dirToNet * 0.45;
-      if ((ctxHit.inRange && ball.y <= NET_TOP_Y + 32) || (ball.y > p.y - 80 && ctxHit.dist < 110)) {
+      if ((ctxHit.inRange && (isFatty || ball.y <= NET_TOP_Y + 32)) || (ball.y > p.y - 80 && ctxHit.dist < 110)) {
         triggerAction(p, 'spike');
       }
     }
