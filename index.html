@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>火柴人排球 v1.2 (Step 1)</title>
+<title>Dig it！！</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   html, body {
@@ -66,9 +69,13 @@
     color: #74c0fc; text-transform: uppercase;
   }
   .ts-title {
-    font-size: clamp(30px, 5vw, 48px); font-weight: 900; font-style: italic;
-    letter-spacing: 2.5px; color: #ffe066; line-height: 1.08;
-    text-shadow: 0 4px 24px rgba(255, 224, 102, 0.38);
+    font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif;
+    font-size: clamp(48px, 8.5vw, 82px); font-weight: 400; font-style: italic;
+    letter-spacing: 5px; color: #ffffff; line-height: 1.02;
+    -webkit-text-stroke: 3.5px #000000;
+    paint-order: stroke fill;
+    transform: rotate(-3deg) skewX(-8deg);
+    text-shadow: 6px 6px 0 #000000;
   }
   .ts-actions {
     display: flex; align-items: center; gap: 14px; margin-top: 6px;
@@ -106,32 +113,81 @@
     pointer-events: none;
   }
 
-  /* 新手操作教學彈窗 */
+  /* 選角畫面右上角按鈕群 */
+  .ss-header-actions {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #openTutBtn {
+    flex-shrink: 0;
+    padding: 5px 14px; border-radius: 4px;
+    transform: skewX(-10deg);
+    border: 1px solid rgba(116,192,252,0.58);
+    background: rgba(116,192,252,0.14);
+    color: #74c0fc; font-size: 11px; font-weight: 800;
+    cursor: pointer; touch-action: manipulation;
+    transition: background 0.15s, transform 0.1s;
+  }
+  #openTutBtn:active { background: rgba(116,192,252,0.34); transform: skewX(-10deg) scale(0.95); }
+
+  /* 新手操作教學與進階技巧彈窗（可滾動） */
   #tutorialModal {
     display: none; position: fixed; inset: 0; z-index: 90;
-    background: rgba(6, 10, 18, 0.86);
-    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(6, 10, 18, 0.88);
+    align-items: center; justify-content: center; padding: 14px;
     touch-action: manipulation;
   }
   #tutorialModal.open { display: flex; }
   .tut-card {
-    width: 100%; max-width: 620px; max-height: 86vh;
+    width: 100%; max-width: 680px; max-height: 86vh;
     background: #141f31; border: 1px solid rgba(255,255,255,0.22);
     border-left: 5px solid #74c0fc;
-    border-radius: 14px; padding: 16px 20px; color: #fff;
+    border-radius: 14px; padding: 14px 18px; color: #fff;
     display: flex; flex-direction: column; gap: 10px;
-    overflow-y: auto;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62);
+  }
+  .tut-scroll {
+    flex: 1; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+    display: flex; flex-direction: column; gap: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(116, 192, 252, 0.55) rgba(255, 255, 255, 0.06);
+  }
+  .tut-scroll::-webkit-scrollbar { width: 5px; }
+  .tut-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 99px; }
+  .tut-scroll::-webkit-scrollbar-thumb { background: rgba(116, 192, 252, 0.55); border-radius: 99px; }
+  .tut-section-title {
+    font-size: 12px; font-weight: 900; font-style: italic; letter-spacing: 0.6px;
+    color: #74c0fc;
+    border-bottom: 1px solid rgba(116, 192, 252, 0.25);
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+  .tut-section-title.tips {
+    color: #ffe066;
+    border-bottom-color: rgba(255, 224, 102, 0.28);
   }
   .tut-grid {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   }
   .tut-item {
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    border-left: 3px solid #74c0fc;
     border-radius: 8px; padding: 9px 11px;
-    font-size: 11.5px; line-height: 1.45; color: rgba(255,255,255,0.88);
+    font-size: 11.5px; line-height: 1.5; color: rgba(255,255,255,0.88);
   }
-  .tut-item strong { color: #ffe066; display: block; margin-bottom: 2px; font-size: 12px; }
+  .tut-item.tip {
+    border-left-color: #ffe066;
+    background: rgba(255, 224, 102, 0.055);
+  }
+  .tut-item strong {
+    color: #ffe066; display: block; margin-bottom: 3px; font-size: 12px;
+  }
+  .tut-item b { color: #ffffff; }
 
   /* 開始與選角畫面（The Spike 高對比斜切運動風） */
   #startScreen {
@@ -163,9 +219,13 @@
   }
   .ss-title-wrap { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
   .ss-title {
-    font-size: 23px; font-weight: 900; font-style: italic;
-    letter-spacing: 1.8px; color: #ffe066; white-space: nowrap;
-    text-shadow: 0 2px 12px rgba(255, 224, 102, 0.32);
+    font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif;
+    font-size: 28px; font-weight: 400; font-style: italic;
+    letter-spacing: 2.6px; color: #ffffff; white-space: nowrap;
+    -webkit-text-stroke: 1.8px #000000;
+    paint-order: stroke fill;
+    transform: skewX(-6deg);
+    text-shadow: 3.5px 3.5px 0 #000000;
   }
   .ss-sub {
     font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.62);
@@ -849,48 +909,82 @@
   <p>本遊戲採用橫屏比例，轉為橫向後會自動繼續</p>
 </div>
 
-<!-- 主畫面（開始遊戲 + 新手教程） -->
+<!-- 主畫面（開始遊戲） -->
 <div id="titleScreen">
   <div class="ts-kicker">VOLLEYBALL 2v2 ARCADE</div>
-  <div class="ts-title">THE SPIKE<br>火柴人排球</div>
+  <div class="ts-title">Dig it！！</div>
   <div class="ts-actions">
     <button class="ts-btn primary" id="enterSelectBtn" type="button"><span>開始遊戲 ›</span></button>
-    <button class="ts-btn secondary" id="openTutBtn" type="button"><span>操作教學</span></button>
   </div>
   <div class="ts-version">v0.3.1</div>
 </div>
 
-<!-- 新手操作教學彈窗 -->
+<!-- 操作教學與進階技巧彈窗（可滾動） -->
 <div id="tutorialModal">
   <div class="tut-card">
     <div class="modal-top">
-      <div class="modal-title" style="color:#74c0fc;">新手操作教學（觸控／鍵盤）</div>
+      <div class="modal-title" style="color:#74c0fc;">操作教學 ＆ 進階實戰技巧</div>
       <button class="modal-btn" id="closeTutBtn" type="button">關閉</button>
     </div>
-    <div class="tut-grid">
-      <div class="tut-item">
-        <strong>左右移動 ／ 助跑</strong>
-        拖曳左下角搖桿（或鍵盤 <b>A / D</b>、方向鍵）移動與助跑。助跑越充分，起跳高度加成越高。
+    <div class="tut-scroll">
+      <div>
+        <div class="tut-section-title">基礎操作（觸控 ／ 鍵盤）</div>
+        <div class="tut-grid">
+          <div class="tut-item">
+            <strong>左右移動 ／ 助跑</strong>
+            拖曳左下角搖桿（或鍵盤 <b>A / D</b>、左右方向鍵）移動與朝網助跑。
+          </div>
+          <div class="tut-item">
+            <strong>起跳 ／ 扣球</strong>
+            點擊「扣球」（鍵盤 <b>Space / L</b>）起跳，空中抓準白色／金色甜點圈再按一次即可暴扣！
+          </div>
+          <div class="tut-item">
+            <strong>接球 ／ 舉球 ／ 空中吊球</strong>
+            點擊「接球」（鍵盤 <b>J</b>）防守或舉球；在空中尚未扣球時按「接球」會改為輕巧<b>吊球</b>。
+          </div>
+          <div class="tut-item">
+            <strong>魚躍救球</strong>
+            點擊「魚躍」（鍵盤 <b>K</b>）向移動方向飛撲救險球，適合搶救遠離身體的重扣與擦網球。
+          </div>
+          <div class="tut-item">
+            <strong>發球（跳發 ／ 飄發）</strong>
+            輪到你發球時，<b>按住「扣球」</b>蓄力決定拋球高度與軌跡虛線，放開拋出後在端線外助跑起跳再按「扣球」跳發；點「接球」則是飄浮發球。
+          </div>
+          <div class="tut-item">
+            <strong>網前攔網（軟 ／ 硬攔網）</strong>
+            貼近球網時<b>按住「扣球」</b>蓄力決定起跳高度；攔網滯空時搖桿<b>向左</b>為軟攔網緩衝起高，<b>向右</b>為硬攔網強勢封蓋。
+          </div>
+        </div>
       </div>
-      <div class="tut-item">
-        <strong>發球（跳發 ／ 飄發）</strong>
-        輪到你發球時，<b>按住「扣球」</b>蓄力決定拋球高度，放開拋出後助跑起跳再按「扣球」跳發；點「接球」則是飄浮發球。
-      </div>
-      <div class="tut-item">
-        <strong>接球 ／ 舉球 ／ 空中吊球</strong>
-        點擊「接球」（鍵盤 <b>J</b>）防守或舉球；在空中尚未扣球時按「接球」會改為輕巧<b>吊球</b>。
-      </div>
-      <div class="tut-item">
-        <strong>魚躍救球</strong>
-        點擊「魚躍」（鍵盤 <b>K</b>）向移動方向飛撲救險球，適合搶救遠離身體的重扣與擦網球。
-      </div>
-      <div class="tut-item">
-        <strong>起跳 ／ 扣球</strong>
-        點擊「扣球」（鍵盤 <b>Space / L</b>）起跳，空中抓準白色甜點圈再按一次即可暴扣！
-      </div>
-      <div class="tut-item">
-        <strong>網前攔網（軟 ／ 硬攔網）</strong>
-        貼近球網時<b>按住「扣球」</b>蓄力決定起跳高度；攔網滯空時搖桿<b>向左</b>為軟攔網緩衝，<b>向右</b>為硬攔網強勢封蓋。
+
+      <div>
+        <div class="tut-section-title tips">進階遊戲技巧（打得更強的關鍵）</div>
+        <div class="tut-grid">
+          <div class="tut-item tip">
+            <strong>1. 助跑越快，跳得越高</strong>
+            朝球網方向持續加速助跑會累積「助跑動能」，起跳時最多可獲得 <b>+20% 跳躍力加成</b>。高摸高角色（≥355cm）或垂直彈跳高（≥85cm）在高速助跑下起跳會觸發 <b>BOOM JUMP 音爆起跳</b>，額外再增加跳躍高度與扣球威力！
+          </div>
+          <div class="tut-item tip">
+            <strong>2. 空中橫移增傷</strong>
+            起跳後在空中朝球的方向橫移（飛進去扣球），移動距離會轉換成額外力量，最高可增加 <b>+18% 球速</b>、<b>+26% 破防威力</b> 與 <b>+12% 旋轉</b>。
+          </div>
+          <div class="tut-item tip">
+            <strong>3. 抓準甜點圈（PERFECT！）</strong>
+            空中擊球時，當球進入金色雙圈且時機精準會觸發 <b>PERFECT!</b>，球速與破防威力大幅提升；在網前高點且球在身前時更能打出近乎垂直的<b>釘地暴扣</b>！
+          </div>
+          <div class="tut-item tip">
+            <strong>4. 完美接球省盾又回盾</strong>
+            接重扣時看準球快貼近身體的瞬間按「接球」觸發 <b>PERFECT! 接球</b>，只會消耗極少量護盾，還會立刻<b>回復 +12 護盾</b>並把球穩穩墊高。太晚按變成「險接」會大幅扣盾，甚至容易一傳過網變成對手的<b>探頭球</b>。
+          </div>
+          <div class="tut-item tip">
+            <strong>5. 2v2 觸球與輪轉規則</strong>
+            每隊最多 <b>3 次觸球</b>（攔網不計入且會重置次數），同一人不可連續碰球（會判連擊犯規）。隊友舉球時，會依你站的位置決定球路：場外為高球開網、3 米線後為標準舉球、3 米線內為配合快攻。
+          </div>
+          <div class="tut-item tip">
+            <strong>6. 針對對手靈活切換軟／硬攔網</strong>
+            遇到重砲手且確定攔不到實點時，推搖桿向左用<b>軟攔網</b>緩衝起高讓隊友補防；如果抓準對手擊球點、對自己防守或高度有自信，推搖桿向右用<b>硬攔網</b>直接把球封死砸地！
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -900,10 +994,13 @@
 <div id="startScreen" class="hidden">
   <div class="ss-header">
     <div class="ss-title-wrap">
-      <div class="ss-title">THE SPIKE // 火柴人排球</div>
+      <div class="ss-title">Dig it！！</div>
       <div class="ss-sub" id="selectSub">STEP 1：請選擇你操作的角色</div>
     </div>
-    <button id="openSfxModalBtn" type="button">匯入音效</button>
+    <div class="ss-header-actions">
+      <button id="openTutBtn" type="button">操作教學／技巧</button>
+      <button id="openSfxModalBtn" type="button">匯入音效</button>
+    </div>
   </div>
 
   <div class="ss-main">
@@ -915,7 +1012,7 @@
           <span class="preview-badge" id="previewRole">S 級</span>
           <span class="preview-pos" id="previewPos">主攻</span>
         </div>
-        <div class="preview-name" id="previewName">萊昂</div>
+        <div class="preview-name" id="previewName">獅王</div>
         <div class="preview-trait" id="previewTrait"></div>
         <div class="preview-speed" id="previewSpeed">預估重扣：~111–139 km/h</div>
         <div class="preview-cpu" id="previewCpu">目前選擇：我方角色（P1）</div>
@@ -942,7 +1039,7 @@
       <div class="detail-title-wrap">
         <div class="detail-name-row">
           <span class="detail-num" id="detailNum">#7</span>
-          <span class="detail-name" id="detailName">萊昂</span>
+          <span class="detail-name" id="detailName">獅王</span>
           <span class="preview-badge" id="detailRole">S 級</span>
           <span class="preview-pos" id="detailPos">主攻</span>
         </div>
@@ -1521,18 +1618,18 @@ const CHARACTERS = [
     accent: '#18181b',      // 黑色短袖
     numColor: '#ffffff',    // 白色背號
     noGear: true,           // 無其他配飾
-    stats: { atk: 135, def: 255, spd: 35, reachCm: 252, spn: 248 }
+    stats: { atk: 135, def: 255, spd: 35, reachCm: 252, spn: 150 }
   },
   {
     id: 'leon',
     num: '7',
-    name: '萊昂',
+    name: '獅王',
     tier: 'S',
     pos: '主攻',
     role: 'S 主攻',
     heightCm: 203,
     weightKg: 96,
-    bio: '曾經的世界第一主攻手，上了年紀後防守跟速度就沒那麼強了，但攻擊還是有非常強大的統治力。',
+    bio: '曾經站在世界頂點的獅王主攻手，隨著年紀增長防守與速度不再像巔峰時期，但空中火力依然具備壓倒性的統治力。',
     skills: [
       { name: '長臂重砲', tag: '進攻', desc: '高點扣球（高於網口）或完美擊球時大幅強化球速與破防威力，重扣額外造成 +25% 破防傷害。' },
       { name: '長臂高牆', tag: '攔網', desc: '網前攔網額外增加前伸距離與攔網高度，憑藉超長臂展形成網前屏障。' }
@@ -1543,18 +1640,18 @@ const CHARACTERS = [
     accent: '#ffffff',      // 白色球衣
     numColor: '#1c1111',    // 白色球衣搭配深色背號
     noGear: true,           // 無配飾
-    stats: { atk: 238, def: 118, spd: 138, reachCm: 390, spn: 228 }
+    stats: { atk: 238, def: 118, spd: 138, reachCm: 390, spn: 136 }
   },
   {
     id: 'nishida',
     num: '11',
-    name: '西田沒智',
+    name: '海星的怪物',
     tier: 'S',
     pos: '副攻',
     role: 'S 副攻',
     heightCm: 186,
     weightKg: 86,
-    bio: '小快靈的世界級攻擊手，擁有極快的反應與扣球轉換速度，強勁的左撇子跳發讓對手吃盡苦頭。',
+    bio: '被稱為「海星的怪物」的小快靈攻擊手，擁有極快的反應與扣球轉換速度，強勁的左撇子鬼旋跳發讓對手吃盡苦頭。',
     skills: [
       { name: '左撇子重砲手', tag: '進攻', desc: '左撇子跳發與扣球具備極強旋轉與球速，能打出鬼旋重砲與極速扣殺。' }
     ],
@@ -1565,12 +1662,12 @@ const CHARACTERS = [
     noGear: true,           // 不顯示未指定的裝備（頭帶/飄帶/腕貼）
     kneePadColor: '#141414', // 黑色護膝
     sleeveColor: '#141414',  // 前臂黑袖套
-    stats: { atk: 188, def: 162, spd: 215, reachCm: 362, spn: 235 }
+    stats: { atk: 188, def: 162, spd: 215, reachCm: 362, spn: 142 }
   },
   {
     id: 'nikolov',
     num: '23',
-    name: '亞力•尼科',
+    name: '大哥',
     tier: 'S',
     pos: '主攻/副攻',
     role: 'S 主攻/副攻',
@@ -1587,7 +1684,7 @@ const CHARACTERS = [
     accent: '#2b8a3e',      // 保加利亞綠球衣
     noGear: true,           // 不顯示未指定的裝備（頭帶/飄帶/腕貼）
     kneePadColor: '#ffffff', // 白色護膝
-    stats: { atk: 196, def: 156, spd: 166, reachCm: 358, spn: 196 }
+    stats: { atk: 196, def: 156, spd: 166, reachCm: 358, spn: 112 }
   },
   {
     id: 'mad_dog',
@@ -1610,18 +1707,18 @@ const CHARACTERS = [
     numColor: '#1c7ed6',    // 白色球衣搭配藍色背號
     hairColor: '#ffd43b',   // 金毛平頭
     noGear: true,           // 沒有其他裝備
-    stats: { atk: 172, def: 88, spd: 192, reachCm: 342, spn: 195 }
+    stats: { atk: 172, def: 88, spd: 192, reachCm: 342, spn: 110 }
   },
   {
     id: 'kusumoto',
     num: '6',
-    name: '楠本岳',
+    name: '小巨人',
     tier: 'A',
     pos: '主攻手',
     role: 'A 主攻手',
     heightCm: 177,
     weightKg: 68,
-    bio: '擁有非常強大的接發球與防守能力，並且能很好的進行攻擊轉換，習慣在空中看清攔網手後再決定扣哪裡。',
+    bio: '身材矮小卻無所不能的「小巨人」，擁有頂尖的接發球與防守能力，擅長攻守轉換並在空中看清攔網手後再決定扣球線路。',
     skills: [
       { name: '世界級防守', tag: '防守', desc: '接球與魚躍減傷 35% 並穩定墊高。' },
       { name: '無縫轉換', tag: '反擊', desc: '接球後 6 秒內進入反擊態勢，攻擊力 +18。' },
@@ -1634,7 +1731,7 @@ const CHARACTERS = [
     numColor: '#ffffff',    // 白色背號
     noGear: true,           // 俐落職業選手造型
     kneePadColor: '#ffffff', // 白色護膝
-    stats: { atk: 178, def: 235, spd: 225, reachCm: 358, spn: 188 }
+    stats: { atk: 178, def: 235, spd: 225, reachCm: 358, spn: 105 }
   }
 ];
 
@@ -1668,7 +1765,7 @@ function computeDerived(stats, heightCm = BASE_HEIGHT_CM, isLeon = false) {
     vertCm: Math.round(vertCm),
     standingReachCm: Math.round(standingReachCm),
     hangFactor,
-    spinMul: Math.pow((stats.spn || 140) / 140, 1.35)
+    spinMul: Math.pow((stats.spn || 120) / 96, 0.95)
   };
 }
 
@@ -1801,6 +1898,7 @@ let impactFlash = 0; // 暴扣/完美擊球瞬間閃白
 let impactFlashColor = '#ffffff';
 let shakeMag = 0;       // 螢幕震動強度
 let camPunch = 0;       // 鏡頭瞬間拉近衝擊感 (Zoom-in Punch)
+const leonCloseup = { active: false, timer: 0, duration: 1.0, x: NET_X, y: 300 };
 function addShake(mag = 8, punch = 0) {
   shakeMag = Math.max(shakeMag, mag);
   camPunch = Math.max(camPunch, punch);
@@ -2093,8 +2191,8 @@ function endSpikeOrServeCharge() {
     blockCharge.time = 0;
     blockCharge.ratio = 0;
     if (gameMode === 'play' && rallyPhase === 'playing' && player.onGround) {
-      // 根據跳躍力(jumpVel)與蓄力比例決定起跳高度（最低 58%，最高 112%）
-      const jumpMul = 0.58 + ratio * 0.54;
+      // 根據跳躍力(jumpVel)與蓄力比例決定起跳高度（最低 45%，最高 80%）
+      const jumpMul = 0.45 + ratio * 0.35;
       player.vx = 0;
       player.vy = player.derived.jumpVel * jumpMul;
       player.onGround = false;
@@ -2200,6 +2298,11 @@ function createPlayer(x, side, cfg) {
     poseAngles: null,
     poseVels: null,
     handTrail: [],
+    spikeHandX: x,
+    spikeHandY: GROUND_Y - 100,
+    prevSpikeHandX: x,
+    prevSpikeHandY: GROUND_Y - 100,
+    hasSpikeHandPos: false,
     ribbonA: createRibbonNodes(4),
     ribbonB: createRibbonNodes(4),
     ribbonInit: false,
@@ -2281,6 +2384,7 @@ const ball = {
   noTouchSpike: false,
   isServeAceCandidate: false,
   isOverpass: false,
+  trailStyle: 'default',
   squash: 0,       // 拍扁程度 (0 ~ 1)
   squashAngle: 0   // 拍扁軸向（垂直於扣球飛行方向）
 };
@@ -2299,6 +2403,7 @@ function resetTouchRule() {
   ball.noTouchSpike = false;
   ball.isServeAceCandidate = false;
   ball.isOverpass = false;
+  ball.trailStyle = 'default';
 }
 
 // 回傳 false 代表犯規（四擊或連擊），已經直接判分結束該球
@@ -2441,9 +2546,8 @@ function willClearNet(sx, sy, vx, vy, spin, dirToNet, clearance = 6) {
   for (let i = 0; i < 180; i++) {
     const topspin = cvx * cspin;
     const pastNet = (dirToNet > 0 && x > NET_X) || (dirToNet < 0 && x < NET_X);
-    const lateDropBonus = pastNet ? 1.48 : 0.72;
-    const maxMagnus = pastNet ? 4200 : 1800;
-    const magnusY = topspin > 0 ? Math.min(maxMagnus, topspin * 0.042 * lateDropBonus) : 0;
+    const lateDropBonus = pastNet ? 1.35 : 0.25;
+    const magnusY = topspin > 0 ? topspin * 0.018 * lateDropBonus : 0;
     cvx *= Math.pow(0.96, stepDt);
     cvy += (BALL_GRAVITY + magnusY) * stepDt;
     x += cvx * stepDt;
@@ -2464,7 +2568,7 @@ function solveNetSafeAngle(sx, sy, baseAngleDeg, totalSpeed, spinMag, dirToNet, 
     const rad = (deg * Math.PI) / 180;
     const vx = dirToNet * Math.cos(rad) * totalSpeed;
     const vy = Math.sin(rad) * totalSpeed;
-    const sp = dirToNet * Math.min(220, spinMag * (0.72 + 0.36 * speedMul));
+    const sp = dirToNet * spinMag * (0.72 + 0.36 * speedMul);
     return { vx, vy, sp };
   };
 
@@ -2582,6 +2686,7 @@ function resetRally(scorer, fullReset = false) {
     p.blockMode = 'neutral';
     p.approachMomentum = 0;
     p.handTrail = [];
+    p.hasSpikeHandPos = false;
     p.ribbonInit = false;
     p.lastSetPeakY = GROUND_Y;
     p.kusumotoCounterTimer = 0;
@@ -2635,6 +2740,11 @@ function resetRally(scorer, fullReset = false) {
   ball.floatPhase = 0;
   ball.spikePower = 0;
   ball.spikeKmh = 0;
+  ball.squash = 0;
+  ball.isFattyDrop = false;
+  ball.isNishidaServe = false;
+  leonCloseup.active = false;
+  leonCloseup.timer = 0;
   updateActionButtons();
 }
 
@@ -2645,12 +2755,12 @@ function computeServeTossParams(p, chargeRatio = 0.35) {
   const isCpu = !!p.isAI;
   const isFatty = p.id === 'fatty';
   if (isFatty) {
-    // 小胖跑速慢且跳不高：改為貼身短拋，避免拋太遠追不到球
+    // 小胖跑速慢且跳不高：AI 改為極短前拋，讓球落在端線外方便擊球
     return {
       sx: p.x + dirToNet * 24,
       sy: p.y - 84,
-      vx: dirToNet * (isCpu ? (65 + r * 35) : (55 + r * 65)),
-      vy: -(isCpu ? (560 + r * 110) : (520 + r * 150)),
+      vx: dirToNet * (isCpu ? (18 + r * 14) : (55 + r * 65)),
+      vy: -(isCpu ? (500 + r * 70) : (520 + r * 150)),
       spin: dirToNet * (18 + r * 14)
     };
   }
@@ -2967,10 +3077,10 @@ function updateEntity(p, moveVal, dt) {
         const retreatToDefend = moveSign !== dirToNet && ball.active && (ball.x - p.x) * dirToNet > -30;
         if (retreatToDefend) {
           p.facing = dirToNet; p.isBackpedal = true;
-          p.runCycle -= dt * (Math.abs(p.vx) / 32);
+          p.runCycle -= dt * (Math.abs(p.vx) / 44);
         } else {
           p.facing = moveSign; p.isBackpedal = false;
-          p.runCycle += dt * (Math.abs(p.vx) / 24);
+          p.runCycle += dt * (Math.abs(p.vx) / 38);
         }
         if (isReversing && Math.abs(prevVx) > d.runSpeed * 0.35) {
           p.brakeTimer = 0.20;
@@ -3109,15 +3219,27 @@ function checkBallHit(p) {
   const ballOnOwnSideForHit = (p.side === 'L' && ball.x <= NET_X + 8) || (p.side === 'R' && ball.x >= NET_X - 8);
   const ballInLowNetZone = ball.y > NET_TOP_Y - 12;
 
-  // 1. 動態扣球／跳發判定
+  // 1. 動態扣球／跳發判定（真實手掌接觸＋揮臂區間）
   if (p.state === 'spike' && p.stateTimer > 0.04 && (ballOnOwnSideForHit || !ballInLowNetZone)) {
     const ctxHit = evaluateSpikeContext(p);
-    const seg = distToSegment(ctxHit.hx, ctxHit.hy, ball.prevX, ball.prevY, ball.x, ball.y);
+    const swingProg = 1 - Math.max(0, p.stateTimer / 0.26);
+    const minSwingProg = p.id === 'nishida' ? 0.18 : 0.14;
+    const inSwingWindow = swingProg >= minSwingProg && swingProg <= 0.72;
 
-    if (ctxHit.inRange || seg.dist < 84) {
+    const hx = p.hasSpikeHandPos ? p.spikeHandX : ctxHit.hx;
+    const hy = p.hasSpikeHandPos ? p.spikeHandY : ctxHit.hy;
+    const phx = p.hasSpikeHandPos ? p.prevSpikeHandX : hx;
+    const phy = p.hasSpikeHandPos ? p.prevSpikeHandY : hy;
+
+    // 同時檢測「手掌掃過軌跡 vs 球」與「球移動軌跡 vs 手掌」，避免高速揮臂穿模
+    const handSweepSeg = distToSegment(ball.x, ball.y, phx, phy, hx, hy);
+    const ballSweepSeg = distToSegment(hx, hy, ball.prevX, ball.prevY, ball.x, ball.y);
+    const contactDist = Math.min(handSweepSeg.dist, ballSweepSeg.dist);
+    const hitRadius = p.isAI ? (ball.r + 36) : (ball.r + 22);
+
+    if (inSwingWindow && contactDist <= hitRadius) {
       p.hasHitInState = true;
       const { dx, dy, jumpRatio, distToNet, aboveNet, canVertical } = ctxHit;
-      const swingProg = 1 - Math.max(0, p.stateTimer / 0.26);
       let moveAim = p === player ? getPlayerMoveInput() * dirToNet : (Math.random() * 0.5 - 0.1);
       // AI 智慧瞄準：依球速與萊昂等強力攻擊手特性，自動把扣球角度往場內壓（減少打飛出界）
       if (p.isAI) {
@@ -3316,10 +3438,12 @@ function checkBallHit(p) {
       } else {
         resetTouchRule();
         ball.lastHitBy = p.side;
+        lastTouchPlayer = p;
       }
       ball.isOverpass = false;
       ball.vx = sol.vx; ball.vy = sol.vy; ball.spin = sol.sp;
       ball.isSpike = powerRating >= 45;
+      ball.trailStyle = (p.id === 'leon' && (ball.isSpike || isJumpServeHit)) ? 'leon' : 'default';
       ball.isFloat = false;
       ball.spikePower = powerRating;
       ball.noTouchSpike = ball.isSpike || isJumpServeHit;
@@ -3389,6 +3513,16 @@ function checkBallHit(p) {
         updateSubStatsUI();
         label = isPerfect ? '長臂破防轟擊!' : '高點重砲!';
         color = '#ff4d4f';
+
+        // 完美扣球瞬間：強化球體拍扁並啟動 1 秒慢動作放大特寫
+        if (isPerfect) {
+          ball.squash = 1.45;
+          leonCloseup.active = true;
+          leonCloseup.timer = 1.0;
+          leonCloseup.duration = 1.0;
+          leonCloseup.x = ball.x;
+          leonCloseup.y = ball.y;
+        }
       }
 
       // 亞力•尼科專屬技能：［修正球］高球與非完美壞球皆能強勢扣殺並獲得增傷（最多+50）
@@ -3672,25 +3806,47 @@ function checkBallHit(p) {
         let setLabel = settingForFatty ? '開網舉球' : '網前舉球';
 
         if (!settingForFatty && p.isAI) {
-          const rSet = Math.random();
-          if (rSet < 0.35) {
-            // 1. 貼網快球（高壓節奏，適合攔網封殺）
-            netOffset = 68;
-            setVy = -760;
-            setVxMul = 1.16;
-            setLabel = '貼網快球';
-          } else if (rSet < 0.72) {
-            // 2. 標準舉球（一般進攻點）
-            netOffset = 105 + Math.random() * 25;
-            setVy = -860 - Math.random() * 40;
-            setVxMul = 0.98;
-            setLabel = '標準舉球';
+          if (mate && !mate.isAI) {
+            // AI 隊友舉球給玩家：場外高球開網／3米線到底線標準舉球／3米線內快攻
+            const mateNetDist = Math.abs(NET_X - mate.x);
+            if (mateNetDist > COURT_HALF_W) {
+              // 玩家站在場外：舉高球開網，給足時間衝刺助跑
+              netOffset = 220 + Math.random() * 55;
+              setVy = -1000 - Math.random() * 60;
+              setVxMul = 0.85;
+              setLabel = '高球開網';
+            } else if (mateNetDist >= ATTACK_LINE_DIST) {
+              // 玩家在 3 米線到底線之間：標準舉球（約離網 1.5 米）
+              netOffset = 102 + Math.random() * 18;
+              setVy = -900 - Math.random() * 40;
+              setVxMul = 0.94;
+              setLabel = '標準舉球';
+            } else {
+              // 玩家在 3 米線內：更低更貼網的配合快攻
+              netOffset = 76 + Math.random() * 14;
+              setVy = -795 - Math.random() * 25;
+              setVxMul = 1.05;
+              setLabel = '配合快攻';
+            }
           } else {
-            // 3. 高球開網（離網遠、飛很高，考驗防守與抓起跳時機）
-            netOffset = 165 + Math.random() * 55;
-            setVy = -980 - Math.random() * 80;
-            setVxMul = 0.84;
-            setLabel = '高球開網';
+            // 對手 AI 之間舉球：微調快攻離網距離與高度，維持流暢攻防
+            const rSet = Math.random();
+            if (rSet < 0.35) {
+              netOffset = 94;
+              setVy = -830;
+              setVxMul = 1.04;
+              setLabel = '網前快攻';
+            } else if (rSet < 0.72) {
+              netOffset = 115 + Math.random() * 25;
+              setVy = -880 - Math.random() * 40;
+              setVxMul = 0.96;
+              setLabel = '標準舉球';
+            } else {
+              netOffset = 165 + Math.random() * 55;
+              setVy = -980 - Math.random() * 75;
+              setVxMul = 0.85;
+              setLabel = '高球開網';
+            }
           }
         }
 
@@ -4118,15 +4274,22 @@ function updateTeamAI(p, mate, oppTeam, dt) {
       const airDiff = (ball.x - (p.x + dirToNet * 20)) * dirToNet;
       if (Math.abs(airDiff) > 8) move = airDiff > 0 ? dirToNet * 0.9 : -dirToNet * 0.5;
 
-      // 滯空拉弓核心：還在高速上升時 (p.vy < -240) 先忍住不打，等飛到最高點附近才揮臂
-      const nearApex = isFatty ? true : (p.vy >= -240);
+      // 預判 0.085 秒後球與手掌的相對位置，補償真實揮臂前搖
+      const leadT = 0.085;
+      const predBX = ball.x + ball.vx * leadT;
+      const predBY = ball.y + ball.vy * leadT + 0.5 * (BALL_GRAVITY * 0.65) * leadT * leadT;
+      const predHX = ctxHit.hx + p.vx * leadT;
+      const predHY = ctxHit.hy + p.vy * leadT;
+      const predDx = (predBX - predHX) * dirToNet;
+      const predDy = predBY - predHY;
+      const predDist = Math.hypot(predDx * 0.85, predDy);
+
+      const nearApex = isFatty ? true : (p.vy >= -320);
       const needFullBow = p.id === 'mad_dog' && !p.hasPlayedUlt;
-      // 只有球還在擊球點上方且尚未急墜時才多等滿弓；球一掉到甜蜜點下緣就立刻出手
-      const canWaitBow = needFullBow && (p.airTime || 0) < 0.58 && ctxHit.dy < 4 && ball.vy < 240;
-      // 理想頂點擊球：接近最高點且球在甜點內
-      const apexHit = nearApex && !canWaitBow && ctxHit.inRange && ctxHit.dist < (isFatty ? 105 : 88);
-      // 保底擊球：萬一球已經快掉下去了，立刻出手避免漏球
-      const lateSaveHit = (p.vy > 90 || ctxHit.dy >= 10 || ball.y > GROUND_Y - 150) && ctxHit.dist < 130;
+      // 只有預判球還在手掌上方一段距離時才多等滿弓，避免為了等滿弓漏球
+      const canWaitBow = needFullBow && (p.airTime || 0) < 0.50 && predDy < -34 && ball.vy < 120;
+      const apexHit = nearApex && !canWaitBow && predDist < (isFatty ? 75 : 54) && predDx > -38 && predDx < 56 && Math.abs(predDy) < 42;
+      const lateSaveHit = (p.vy > 80 || predDy >= 8 || ball.y > GROUND_Y - 155) && Math.min(ctxHit.dist, predDist) < 68;
 
       if (apexHit || lateSaveHit) {
         triggerAction(p, 'spike');
@@ -4186,7 +4349,7 @@ function updateTeamAI(p, mate, oppTeam, dt) {
           p.isBlocking = true;
           p.blockMode = ball.y < NET_TOP_Y + 48 ? 'hard' : 'soft';
           p.vx = 0;
-          p.vy = p.derived.jumpVel * 1.22;
+          p.vy = p.derived.jumpVel * 0.80;
           p.onGround = false;
           p.state = 'jump';
           p.stateTimer = 0;
@@ -4210,9 +4373,20 @@ function updateTeamAI(p, mate, oppTeam, dt) {
   const mateJustTouched = (touchSide === side && lastTouchPlayer === mate);
   const touchesSoFar = (touchSide === side) ? teamTouches : 0;
 
-  // 若我剛觸過球，為避免連擊犯規，立刻退回待機/支援位
+  // 若我剛觸過球，為避免連擊犯規，依球權階段移動
   if (iJustTouched) {
-    if (Math.abs(homeX - p.x) > 22) move = homeX > p.x ? 0.55 : -0.55;
+    if (touchesSoFar === 1) {
+      // 我剛接完一傳，隊友準備舉球 -> 提前往後拉一點（離網約 330px，小胖 210px），準備助跑進攻
+      const isFatty = p.id === 'fatty';
+      const prepDistFromNet = isFatty ? 210 : 330;
+      const prepX = side === 'L'
+        ? Math.max(COURT_LEFT + 70, NET_X - prepDistFromNet)
+        : Math.min(COURT_RIGHT - 70, NET_X + prepDistFromNet);
+      const pDiff = prepX - p.x;
+      if (Math.abs(pDiff) > 18) move = pDiff > 0 ? 0.78 : -0.78;
+    } else if (Math.abs(homeX - p.x) > 22) {
+      move = homeX > p.x ? 0.55 : -0.55;
+    }
     updateEntity(p, move, dt);
     return;
   }
@@ -4298,52 +4472,86 @@ function updateTeamAI(p, mate, oppTeam, dt) {
     return;
   }
 
-  // 情境 C：第 2 擊已完成（隊友剛舉好球）-> 拉開助跑距離，邊衝刺邊往前飛躍起跳扣球！
+  // 情境 C：第 2 擊已完成（隊友剛舉好球）-> 預判擊球點、拉開助跑距離，提早起跳飛進去扣球！
   if (touchesSoFar === 2 && mateJustTouched) {
     const isFatty = p.id === 'fatty';
-    // 小胖跳不高且滯空短，不需要拉開 110px 大助跑，貼近球的落點後方 45px 準備站扣
-    const approachDist = isFatty ? 45 : 110;
-    const jumpSpotX = side === 'L'
-      ? Math.max(COURT_LEFT + 50, Math.min(NET_X - 135, ball.x - approachDist))
-      : Math.max(NET_X + 135, Math.min(COURT_RIGHT - 50, ball.x + approachDist));
 
+    // 計算球落到該角色「理想空中擊球點」還需要幾秒，並預判該時刻球的水平位置
+    const idealHitY = GROUND_Y - (p.derived.vertCm * PX_PER_CM * 0.72 + 100 * getHeightScale(p.heightCm));
+    const dyHit = idealHitY - ball.y;
+    const discHit = ball.vy * ball.vy + 2 * BALL_GRAVITY * dyHit;
+    const timeToHit = discHit >= 0 ? (-ball.vy + Math.sqrt(discHit)) / BALL_GRAVITY : 99;
+    const clampedT = Math.max(0, Math.min(1.4, timeToHit));
+    const predHitX = Math.max(
+      side === 'L' ? COURT_LEFT + 60 : NET_X + 55,
+      Math.min(side === 'L' ? NET_X - 55 : COURT_RIGHT - 60, ball.x + ball.vx * clampedT * 0.94)
+    );
+
+    // 估算該角色起跳到達最高點所需的時間，以及空中能往前飛的距離
+    const jumpRiseTime = Math.min(0.55, Math.max(0.30, Math.abs(p.derived.jumpVel) / GRAVITY));
+    const takeoffBackDist = isFatty
+      ? 45
+      : Math.max(130, Math.min(215, p.derived.airSpeed * jumpRiseTime * 0.84));
+
+    // 起跳點設在「預判擊球點後方」一段距離，助跑起點再往後多拉一段距離以累積助跑動能
+    const takeoffX = side === 'L'
+      ? Math.max(COURT_LEFT + 35, Math.min(NET_X - 155, predHitX - takeoffBackDist))
+      : Math.max(NET_X + 155, Math.min(COURT_RIGHT - 35, predHitX + takeoffBackDist));
+    const approachRunDist = isFatty ? 0 : 145;
+    const approachStartX = side === 'L'
+      ? Math.max(COURT_LEFT + 18, takeoffX - approachRunDist)
+      : Math.min(COURT_RIGHT - 18, takeoffX + approachRunDist);
+
+    const distToPredHit = (predHitX - p.x) * dirToNet;
+    const distToTakeoff = (takeoffX - p.x) * dirToNet;
+    const distToStart = (approachStartX - p.x) * dirToNet;
     const distToBall = (ball.x - p.x) * dirToNet;
 
+    // 估算從目前位置全速衝到起跳點需要的時間
+    const runNeedTime = Math.max(0, distToTakeoff) / Math.max(200, p.derived.runSpeed);
+
     if (p.onGround) {
-      // 球還在高點上升、且我已經跑太近時，稍微後撤拉開助跑空間
-      if (ball.vy < -260 && distToBall < approachDist - 15) {
-        move = -dirToNet * 0.85;
+      if (isFatty) {
+        if (Math.abs(distToTakeoff) > 12) {
+          move = distToTakeoff > 0 ? dirToNet * 0.95 : -dirToNet * 0.7;
+        }
       } else {
-        const sDiff = jumpSpotX - p.x;
-        if (Math.abs(sDiff) > 14 || ball.vy > -220) {
-          move = (ball.x - p.x) * dirToNet > 0 ? dirToNet * 1.0 : -dirToNet * 0.7;
+        // 距離需要起跑的時間還充裕：先往後拉到助跑起點等待，拉開完整助跑距離
+        if (timeToHit > jumpRiseTime + runNeedTime + 0.14) {
+          if (distToStart < -16) {
+            move = -dirToNet * 0.95;
+          } else if (distToStart > 28) {
+            move = dirToNet * 0.6;
+          } else {
+            move = 0;
+          }
+        } else if (distToTakeoff > 12) {
+          // 啟動三步助跑，全速衝向起跳點！
+          move = dirToNet * 1.0;
+        } else if (distToTakeoff < -24 && timeToHit > jumpRiseTime + 0.12) {
+          // 跑過頭時微退，不要衝進球正下方
+          move = -dirToNet * 0.68;
+        } else {
+          // 接近起跳瞬間維持向前衝刺，帶著前衝動能飛進去扣球
+          move = dirToNet * 1.0;
         }
       }
 
-      // 計算球落到該角色「理想空中擊球點」還需要幾秒
-      const idealHitY = GROUND_Y - (p.derived.vertCm * PX_PER_CM * 0.72 + 100 * getHeightScale(p.heightCm));
-      const dyHit = idealHitY - ball.y;
-      const discHit = ball.vy * ball.vy + 2 * BALL_GRAVITY * dyHit;
-      const timeToHit = discHit >= 0 ? (-ball.vy + Math.sqrt(discHit)) / BALL_GRAVITY : 99;
-
-      // 估算該角色起跳到達最高點所需的時間
-      const jumpRiseTime = Math.min(0.52, Math.max(0.28, Math.abs(p.derived.jumpVel) / GRAVITY));
-
       // 狂犬未開大前稍微提早起跳，預留空中滯空蓄滿弓的時間
-      const earlyBowLead = (p.id === 'mad_dog' && !p.hasPlayedUlt) ? 0.24 : 0;
+      const earlyBowLead = (p.id === 'mad_dog' && !p.hasPlayedUlt) ? 0.22 : 0;
 
-      // 一般角色：理想起跳窗口（球開始下落且接近起跳時間）
-      const timedJump =
-        ball.vy > (-160 - earlyBowLead * 400) &&
-        timeToHit <= jumpRiseTime + 0.14 + earlyBowLead &&
-        timeToHit >= -0.18 &&
-        ball.y < GROUND_Y - 85 &&
-        Math.abs(distToBall) <= 215;
+      // 一般角色：在擊球點後方提早起跳，靠空中位移飛進去扣球
+      const broadJump =
+        timeToHit <= jumpRiseTime + 0.12 + earlyBowLead &&
+        timeToHit >= -0.08 &&
+        distToPredHit >= 82 &&
+        distToPredHit <= takeoffBackDist + 95 &&
+        ball.y < GROUND_Y - 105;
 
-      // 保底起跳：只要球已經明顯往下掉、進入可扣高度內就立刻起跳，避免發呆漏球
+      // 保底起跳：球已明顯下落且在可扣範圍內就立刻起跳，避免漏球
       const emergencyJump =
-        ball.vy > 140 &&
-        ball.y >= idealHitY - 130 &&
+        ball.vy > 130 &&
+        ball.y >= idealHitY - 125 &&
         ball.y <= GROUND_Y - 70 &&
         Math.abs(distToBall) <= 230;
 
@@ -4355,22 +4563,32 @@ function updateTeamAI(p, mate, oppTeam, dt) {
             ball.y <= GROUND_Y - 50 &&
             Math.abs(distToBall) <= 135
           )
-        : (timedJump || emergencyJump);
+        : (broadJump || emergencyJump);
 
       if (readyToJump) {
         triggerAction(p, 'spike');
       }
     } else if (p.state === 'jump' && !p.hasSpikedInAir) {
-      // 空中微調追球，更早抓準高點揮臂重扣
+      // 空中主動往前飛向擊球點，並預判 0.085 秒後球的位置提前揮臂
       const ctxHit = evaluateSpikeContext(p);
-      const airDiff = (ball.x - (p.x + dirToNet * 24)) * dirToNet;
-      if (Math.abs(airDiff) > 8) move = airDiff > 0 ? dirToNet * 0.95 : -dirToNet * 0.55;
+      const airDiff = (ball.x - (p.x + dirToNet * 22)) * dirToNet;
+      if (airDiff > 10) move = dirToNet * 1.0;
+      else if (airDiff < -16) move = -dirToNet * 0.55;
+
+      const leadT = 0.085;
+      const predBX = ball.x + ball.vx * leadT;
+      const predBY = ball.y + ball.vy * leadT + 0.5 * BALL_GRAVITY * leadT * leadT;
+      const predHX = ctxHit.hx + p.vx * leadT;
+      const predHY = ctxHit.hy + p.vy * leadT;
+      const predDx = (predBX - predHX) * dirToNet;
+      const predDy = predBY - predHY;
+      const predDist = Math.hypot(predDx * 0.85, predDy);
 
       const needFullBow = p.id === 'mad_dog' && !p.hasPlayedUlt;
-      // 只有球還在手上方且沒急墜時才多等滿弓；一旦球開始往下掉過擊球點就立刻扣，絕不漏球
-      const canWaitBow = needFullBow && (p.airTime || 0) < 0.58 && ctxHit.dy < 6 && ball.vy < 220;
-      const normalHit = ctxHit.inRange && !canWaitBow && (isFatty || ball.y <= NET_TOP_Y + 42);
-      const emergencyHit = (ctxHit.dy >= 8 || ball.y > p.y - 86) && ctxHit.dist < 120;
+      const canWaitBow = needFullBow && (p.airTime || 0) < 0.50 && predDy < -32 && ball.vy < 120;
+      const inPredRange = predDist < (isFatty ? 76 : 56) && predDx > -40 && predDx < 58 && Math.abs(predDy) < 44;
+      const normalHit = inPredRange && !canWaitBow && (isFatty || predBY <= NET_TOP_Y + 58);
+      const emergencyHit = (predDy >= 8 || ball.y > p.y - 92) && Math.min(ctxHit.dist, predDist) < 72;
       if (normalHit || emergencyHit) {
         triggerAction(p, 'spike');
       }
@@ -4570,34 +4788,30 @@ function updateBall(dt) {
 
       if (isJumpServe) {
         if (ball.isNishidaServe) {
-          // 西田沒智跳發專屬：過網前平直高速，過網後極致誇張的鬼旋急墜
+          // 西田沒智跳發專屬：過網前極平直高速，過網後無上限鬼旋急墜
           const t = Math.max(0, Math.min(1, (distPastNet + 20) / 240));
           const smooth = t * t * (3 - 2 * t);
-          const lateDropBonus = 0.35 + smooth * 4.85; // 0.35 平滑飆升至 5.20
-          const maxMagnus = 1200 + smooth * 14800;    // 1200 平滑飆升至 16000
-          magnusY = topspinAmount > 0 ? Math.min(maxMagnus, topspinAmount * 0.095 * lateDropBonus) : 0;
+          const lateDropBonus = 0.12 + smooth * 2.40;
+          magnusY = topspinAmount > 0 ? topspinAmount * 0.028 * lateDropBonus : 0;
           if (smooth > 0) {
-            ball.vx *= Math.pow(1 - smooth * 0.38, subDt);
+            ball.vx *= Math.pow(1 - smooth * 0.32, subDt);
           }
         } else {
-          // 跳發專屬：過網前維持平直，過網後平滑增強上旋下墜並微幅收斂水平速度
+          // 跳發專屬：過網前維持平直，過網後無上限增強上旋下墜
           const t = Math.max(0, Math.min(1, (distPastNet + 60) / 340));
           const smooth = t * t * (3 - 2 * t);
-          const lateDropBonus = 0.38 + smooth * 2.47; // 0.38 平滑升至 2.85
-          const maxMagnus = 1200 + smooth * 8000;     // 1200 平滑升至 9200
-          magnusY = topspinAmount > 0 ? Math.min(maxMagnus, topspinAmount * 0.068 * lateDropBonus) : 0;
+          const lateDropBonus = 0.15 + smooth * 1.65;
+          magnusY = topspinAmount > 0 ? topspinAmount * 0.022 * lateDropBonus : 0;
           if (smooth > 0) {
-            ball.vx *= Math.pow(1 - smooth * 0.22, subDt);
+            ball.vx *= Math.pow(1 - smooth * 0.20, subDt);
           }
         }
-      }
- else {
-        // 在過網前 120px 到過網後 220px 之間，平滑從 0 過渡到 1
+      } else {
+        // 在過網前 120px 到過網後 220px 之間，平滑從 0 過渡到 1（解除下墜上限）
         const t = Math.max(0, Math.min(1, (distPastNet + 120) / 340));
         const smooth = t * t * (3 - 2 * t);
-        const lateDropBonus = 0.55 + smooth * 1.45; // 0.55 平滑升至 2.00
-        const maxMagnus = 1500 + smooth * 5500;     // 1500 平滑升至 7000
-        magnusY = (!isToss && topspinAmount > 0) ? Math.min(maxMagnus, topspinAmount * 0.052 * lateDropBonus) : 0;
+        const lateDropBonus = 0.20 + smooth * 1.35;
+        magnusY = (!isToss && topspinAmount > 0) ? topspinAmount * 0.020 * lateDropBonus : 0;
       }
     }
 
@@ -4721,7 +4935,14 @@ function updateBall(dt) {
     }
   }
 
-  ball.trail.push({ x: ball.x, y: ball.y, spike: ball.isSpike, isFloat: ball.isFloat, kmh: ball.spikeKmh });
+  ball.trail.push({
+    x: ball.x,
+    y: ball.y,
+    spike: ball.isSpike,
+    isFloat: ball.isFloat,
+    kmh: ball.spikeKmh,
+    style: ball.isSpike ? ball.trailStyle : 'default'
+  });
   if (ball.trail.length > 16) ball.trail.shift();
 }
 
@@ -4734,10 +4955,12 @@ function drawMikasaBall(targetCtx, x, y, r, angle, vx = 0, vy = 0) {
   targetCtx.save();
   targetCtx.translate(x, y);
   if (sq > 0.02) {
-    // 扣球停頓瞬間：沿著飛行方向壓扁 (0.58)，垂直方向膨脹 (1.38)，呈現被手掌拍扁的張力
+    // 扣球停頓瞬間：沿著飛行方向大幅壓扁，垂直方向膨脹，呈現被手掌拍扁的張力
     const sqAng = ball.squashAngle;
+    const scaleX = Math.max(0.36, 1 - sq * 0.42);
+    const scaleY = Math.min(1.60, 1 + sq * 0.38);
     targetCtx.rotate(sqAng);
-    targetCtx.scale(1 - sq * 0.42, 1 + sq * 0.38);
+    targetCtx.scale(scaleX, scaleY);
     targetCtx.rotate(-sqAng);
   } else if (stretch > 1.01) {
     targetCtx.rotate(Math.atan2(vy, vx));
@@ -4802,7 +5025,13 @@ function drawMikasaBall(targetCtx, x, y, r, angle, vx = 0, vy = 0) {
 
   targetCtx.save();
   targetCtx.translate(x, y);
-  if (stretch > 1.01) {
+  if (sq > 0.02) {
+    const sqAng = ball.squashAngle;
+    const scaleX = Math.max(0.36, 1 - sq * 0.42);
+    const scaleY = Math.min(1.60, 1 + sq * 0.38);
+    targetCtx.rotate(sqAng);
+    targetCtx.scale(scaleX, scaleY);
+  } else if (stretch > 1.01) {
     targetCtx.rotate(Math.atan2(vy, vx));
     targetCtx.scale(stretch, 1 / Math.sqrt(stretch));
   }
@@ -4818,12 +5047,40 @@ function drawBallRibbon(targetCtx, trail, r) {
 
     targetCtx.save();
     targetCtx.lineCap = 'round';
-    targetCtx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.34})`;
-    targetCtx.lineWidth = r * (0.18 + ratio * 1.35);
-    targetCtx.beginPath();
-    targetCtx.moveTo(a.x, a.y);
-    targetCtx.lineTo(b.x, b.y);
-    targetCtx.stroke();
+
+    if (b.style === 'leon') {
+      // 外層：深黑紅煞氣邊框
+      targetCtx.strokeStyle = `rgba(14, 3, 6, ${ratio * 0.90})`;
+      targetCtx.lineWidth = r * (0.34 + ratio * 1.85);
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.lineTo(b.x, b.y);
+      targetCtx.stroke();
+
+      // 中層：高飽和血紅
+      targetCtx.strokeStyle = `rgba(220, 24, 38, ${ratio * 0.88})`;
+      targetCtx.lineWidth = r * (0.20 + ratio * 1.22);
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.lineTo(b.x, b.y);
+      targetCtx.stroke();
+
+      // 核心：熾熱亮紅
+      targetCtx.strokeStyle = `rgba(255, 110, 110, ${ratio * 0.62})`;
+      targetCtx.lineWidth = r * (0.08 + ratio * 0.50);
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.lineTo(b.x, b.y);
+      targetCtx.stroke();
+    } else {
+      targetCtx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.34})`;
+      targetCtx.lineWidth = r * (0.18 + ratio * 1.35);
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.lineTo(b.x, b.y);
+      targetCtx.stroke();
+    }
+
     targetCtx.restore();
   }
 }
@@ -4938,15 +5195,32 @@ function getTargetPoseAngles(p, opts = {}) {
       return blendPoses(idlePose, brakePose, smoothstep(0, 1, bk));
     }
 
-    const spdRatio = Math.max(0.28, Math.min(1, Math.abs(p.vx) / p.derived.runSpeed));
+      const spdRatio = Math.max(0.28, Math.min(1, Math.abs(p.vx) / p.derived.runSpeed));
     const s = Math.sin(p.runCycle), c = Math.cos(p.runCycle);
     const back = p.isBackpedal ? -1 : 1;
-    // 強化衝刺跑姿：低重心大幅前傾、後腿蹬直、前臂緊湊高頻甩動
+    // 強化衝刺跑姿：低重心大幅前傾、後腿蹬直、雙臂正常前後大擺臂
     const stride = s * 1.18 * spdRatio;
     const lLift = Math.max(0, -c * back) * 1.65 * spdRatio;
     const rLift = Math.max(0, c * back) * 1.65 * spdRatio;
-    const lSwing = -s * 1.25 * spdRatio; // 正值往身後甩、負值往身前擺
-    const rSwing = s * 1.25 * spdRatio;
+
+    // 正常跑步對側擺臂（左腿後蹬時左手前擺、右手後擺）
+    // phase: -1 = 擺到最前，+1 = 擺到最後
+    const armAmp = (p.isBackpedal ? 0.78 : 1.42) * (0.50 + 0.50 * spdRatio);
+    const armCenter = p.isBackpedal ? 1.62 : 1.55;
+    const lPhase = -s;
+    const rPhase = s;
+
+    // 往前跑時大臂前後大幅擺開（前擺至 ~0.13 rad、後擺至 ~2.97 rad），退防維持原幅度
+    const lUArmRun = armCenter + lPhase * armAmp;
+    const rUArmRun = armCenter + rPhase * armAmp;
+
+    // 前擺時手肘自然收緊帶高、後擺時略微打開甩向身後
+    const elbowRange = p.isBackpedal ? 0.18 : 0.28;
+    const lElbowBend = 1.45 - lPhase * elbowRange;
+    const rElbowBend = 1.45 - rPhase * elbowRange;
+    const lFArmRun = lUArmRun - lElbowBend;
+    const rFArmRun = rUArmRun - rElbowBend;
+
     const runPose = {
       torso: -1.04 + (p.isBackpedal ? -0.34 : 0.34) * spdRatio,
       spineBend: p.isBackpedal ? 4.5 : -8.5 * spdRatio,
@@ -4954,15 +5228,15 @@ function getTargetPoseAngles(p, opts = {}) {
       lShin: 1.38 + stride + 0.14 + lLift,
       rThigh: 1.38 - stride,
       rShin: 1.38 - stride + 0.14 + rLift,
-      // 前後交替擺臂：基準角 1.57 (垂直向下)，往後擺到 ~2.82，往前擺到 ~0.32
-      lUArm: 1.57 + lSwing,
-      lFArm: 1.57 + lSwing - (lSwing > 0 ? 0.55 : 1.35) * spdRatio,
-      lWrist: -0.15,
-      rUArm: 1.57 + rSwing,
-      rFArm: 1.57 + rSwing - (rSwing > 0 ? 0.55 : 1.35) * spdRatio,
-      rWrist: -0.15
+      lUArm: lUArmRun,
+      lFArm: lFArmRun,
+      lWrist: -0.05,
+      rUArm: rUArmRun,
+      rFArm: rFArmRun,
+      rWrist: -0.05
     };
     return blendPoses(idlePose, runPose, p.runBlend);
+
   }
 
   if (p.state === 'receive') {
@@ -5112,7 +5386,7 @@ function getTargetPoseAngles(p, opts = {}) {
           torso: -1.98, spineBend: 16.5,
           lThigh: 1.48, lShin: 3.16, rThigh: 1.62, rShin: 3.04,
           lUArm: 0.48, lFArm: 0.12, lWrist: -0.45,
-          rUArm: 2.48, rFArm: -1.78, rWrist: -1.32
+          rUArm: 2.48, rFArm: -1.78, rWrist: 1.00
         }
       : isNishida
       ? {
@@ -5158,12 +5432,19 @@ function getTargetPoseAngles(p, opts = {}) {
           rUArm: -2.98, rFArm: -2.04, rWrist: -0.98
         };
 
-    const fallPose = {
-      torso: -1.40, spineBend: 0,
-      lThigh: 1.56, lShin: 1.96, rThigh: 1.20, rShin: 1.72,
-      lUArm: 0.56, lFArm: -0.14, lWrist: 0.12,
-      rUArm: 1.06, rFArm: 0.34, rWrist: 0.15
-    };
+    const fallPose = isNishida
+      ? {
+          torso: -1.40, spineBend: 0,
+          lThigh: 1.56, lShin: 1.96, rThigh: 1.20, rShin: 1.72,
+          lUArm: 1.48, lFArm: 1.12, lWrist: 0.15,
+          rUArm: 0.96, rFArm: 0.34, rWrist: 0.15
+        }
+      : {
+          torso: -1.40, spineBend: 0,
+          lThigh: 1.56, lShin: 1.96, rThigh: 1.20, rShin: 1.72,
+          lUArm: 0.56, lFArm: -0.14, lWrist: 0.12,
+          rUArm: 1.06, rFArm: 0.34, rWrist: 0.15
+        };
 
     const toBow = smoothstep(-580, -210, p.vy);
     const toFall = smoothstep(140, 420, p.vy);
@@ -5217,7 +5498,7 @@ function getTargetPoseAngles(p, opts = {}) {
           torso: -2.02, spineBend: 17.5,
           lThigh: 1.50, lShin: 3.18, rThigh: 1.64, rShin: 3.06,
           lUArm: 0.46, lFArm: 0.10, lWrist: -0.45,
-          rUArm: 2.46, rFArm: -1.80, rWrist: -1.35
+          rUArm: -2.58, rFArm: -1.85, rWrist: 1.05
         }
       : isNishida
       ? {
@@ -5262,33 +5543,42 @@ function getTargetPoseAngles(p, opts = {}) {
           lUArm: -0.98, lFArm: -0.78, lWrist: -0.3,
           rUArm: -3.02, rFArm: -2.08, rWrist: -1.02
         };
-    // 頂肘引臂：西田左手(l)從下方拉起、手肘上提，形成下引臂鞭打軌跡
+    // 頂肘引臂（肩關節外旋 Layback）：手肘提至頭後上方，小臂折在後腦勺後方不穿頭
     const cockPose = isNishida
       ? {
-          torso: -1.28, spineBend: 13.0,
+          torso: -1.32, spineBend: 14.0,
           lThigh: 1.26, lShin: 2.38, rThigh: 1.38, rShin: 2.46,
           rUArm: 1.72, rFArm: 0.65, rWrist: 0.28,
-          lUArm: -1.92, lFArm: -2.84, lWrist: -1.28
+          lUArm: -1.95, lFArm: 2.85, lWrist: -0.45
         }
       : {
-          torso: -1.30, spineBend: 11.5,
+          torso: -1.30, spineBend: 12.5,
           lThigh: 1.26, lShin: 2.38, rThigh: 1.38, rShin: 2.46,
           lUArm: 1.68, lFArm: 0.62, lWrist: 0.28,
-          rUArm: -1.56, rFArm: -2.96, rWrist: -1.24
+          rUArm: -1.95,
+          rFArm: 2.85,
+          rWrist: -0.45
         };
-    // 鞭打擊球瞬間：西田使用左手(l)銳利下扣
+    // 鞭打擊球瞬間：高點大臂與小臂 100% 伸直並扣腕下壓
     const contactPose = isNishida
       ? {
-          torso: -0.82 + bias * 0.18, spineBend: -19.5,
+          torso: -0.92 + bias * 0.16, spineBend: -18.0,
           lThigh: 0.86, lShin: 1.24, rThigh: 0.54, rShin: 0.86,
           rUArm: 2.32, rFArm: 1.18, rWrist: 0.34,
-          lUArm: -0.44 + bias * 0.44, lFArm: 0.18 + bias * 0.96, lWrist: 1.38 + bias * 0.32
+          lUArm: -1.04 + bias * 0.42, lFArm: -1.04 + bias * 0.42, lWrist: 1.18 + bias * 0.32
+        }
+      : isLeon
+      ? {
+          torso: -0.92 + bias * 0.16, spineBend: -18.0,
+          lThigh: 0.86, lShin: 1.24, rThigh: 0.54, rShin: 0.86,
+          lUArm: 2.32, lFArm: 1.18, lWrist: 0.34,
+          rUArm: -1.05 + bias * 0.40, rFArm: -1.05 + bias * 0.40, rWrist: 1.18 + bias * 0.32
         }
       : {
           torso: -0.82 + bias * 0.18, spineBend: -19.5,
           lThigh: 0.86, lShin: 1.24, rThigh: 0.54, rShin: 0.86,
           lUArm: 2.32, lFArm: 1.18, lWrist: 0.34,
-          rUArm: -0.44 + bias * 0.44, rFArm: 0.18 + bias * 0.96, rWrist: 1.38 + bias * 0.32
+          rUArm: -0.85 + bias * 0.44, rFArm: -0.85 + bias * 0.44, rWrist: 1.28 + bias * 0.32
         };
     const followPose = isNishida
       ? {
@@ -5303,23 +5593,35 @@ function getTargetPoseAngles(p, opts = {}) {
           lUArm: 1.58, lFArm: 0.78, lWrist: 0.18,
           rUArm: 1.28 + bias * 0.18, rFArm: 1.58 + bias * 0.10, rWrist: 0.42
         };
+    // 單一連續大掄臂曲線：軀幹與雙腿平滑收腹，揮臂大臂順時針掃過頭頂、小臂滯後折背後再高點甩直
+    const bodyBase = prog < 0.45
+      ? blendPoses(drawPose, contactPose, smoothstep(0, 0.45, prog))
+      : blendPoses(contactPose, followPose, smoothstep(0.45, 1.0, prog));
 
-    // 西田專屬：扣球起步時多一個「往正後方低點沉肘」的過渡點，讓左手在空中明顯拉完一整圈再鞭打
+    const sweepS = smoothstep(0, 1, prog);
+    const uStart = isNishida ? -3.08 : -2.65;
+    const uEnd = 1.28 + bias * 0.18;
+    const smoothUArm = lerp(uStart, uEnd, sweepS);
+
+    // 小臂滯後角：前半段自然折向後腦勺（最深 -1.45 rad），於 prog = 0.45 高點完全追上伸直，之後微彎隨揮
+    const whipLag = prog < 0.45
+      ? -1.45 * Math.sin(Math.PI * (prog / 0.45))
+      : 0.30 * smoothstep(0.45, 1.0, prog);
+    const smoothFArm = smoothUArm + whipLag;
+    const smoothWrist = prog < 0.45
+      ? lerp(-0.55, 1.18 + bias * 0.32, smoothstep(0.18, 0.45, prog))
+      : lerp(1.18 + bias * 0.32, 0.42, smoothstep(0.45, 1.0, prog));
+
     if (isNishida) {
-      const loopBottomPose = {
-        ...drawPose,
-        torso: -1.96, spineBend: 22.0,
-        lUArm: 2.38, lFArm: 2.02, lWrist: 0.35
-      };
-      if (prog < 0.09) return blendPoses(drawPose, loopBottomPose, smoothstep(0, 0.09, prog));
-      if (prog < 0.20) return blendPoses(loopBottomPose, cockPose, smoothstep(0.09, 0.20, prog));
-      if (prog < 0.35) return blendPoses(cockPose, contactPose, smoothstep(0.20, 0.35, prog));
-      return blendPoses(contactPose, followPose, smoothstep(0.35, 1.0, prog));
+      bodyBase.lUArm = smoothUArm;
+      bodyBase.lFArm = smoothFArm;
+      bodyBase.lWrist = smoothWrist;
+    } else {
+      bodyBase.rUArm = smoothUArm;
+      bodyBase.rFArm = smoothFArm;
+      bodyBase.rWrist = smoothWrist;
     }
-
-    if (prog < 0.16) return blendPoses(drawPose, cockPose, smoothstep(0, 0.16, prog));
-    if (prog < 0.34) return blendPoses(cockPose, contactPose, smoothstep(0.16, 0.34, prog));
-    return blendPoses(contactPose, followPose, smoothstep(0.34, 1.0, prog));
+    return bodyBase;
   }
   if (p.state === 'dive') {
     return {
@@ -5358,15 +5660,15 @@ function drawStickman(targetCtx, p, dt, opts = {}) {
     for (const k in target) p.poseVels[k] = 0;
   } else {
     const isFast = p.state === 'spike';
-    const omega = isFast ? 42 : (isBowDraw ? 24 : (p.state === 'dive' || p.takeoffAnim > 0 ? 26 : 19));
+    const omega = isFast ? 46 : (p.state === 'run' ? 44 : (isBowDraw ? 24 : (p.state === 'dive' || p.takeoffAnim > 0 ? 26 : 19)));
     // 用固定子步長積分，徹底避免扣球時手腕與關節發散亂轉
     const totalStep = Math.min(dt, 0.03);
-    const subSteps = 3;
+    const subSteps = 4;
     const step = totalStep / subSteps;
     for (let sIdx = 0; sIdx < subSteps; sIdx++) {
       for (const k in target) {
         const isWrist = k === 'rWrist' || k === 'lWrist';
-        const w = isWrist && isFast ? 46 : omega;
+        const w = isWrist && isFast ? 52 : omega;
         const cur = p.poseAngles[k];
         const diff = k === 'spineBend' ? target[k] - cur : (((target[k] - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
         const accel = w * w * diff - 2 * w * p.poseVels[k];
@@ -5418,6 +5720,25 @@ function drawStickman(targetCtx, p, dt, opts = {}) {
   updateRibbonChain(p.ribbonA, anchorWX, anchorWY, windX, windY, 7.6 * s, Math.min(dt, 0.03), p.ribbonInit);
   updateRibbonChain(p.ribbonB, anchorWX, anchorWY + 1.2 * s, windX * 0.85, windY + Math.cos(p.animTime * 19) * 34 * s + 18 * s, 5.8 * s, Math.min(dt, 0.03), p.ribbonInit);
   p.ribbonInit = true;
+
+  // 記錄真實揮臂手掌的世界座標（西田為左撇子用左手，其餘用右手）
+  if (!opts.isPreview) {
+    const swingWristPos = p.id === 'nishida' ? lWrist : rWrist;
+    const swingPalmAng = p.id === 'nishida' ? lPalmAng : rPalmAng;
+    const swingPalm = segPt(swingWristPos, BONE.hand * 0.65, swingPalmAng);
+    const curHX = drawX + p.facing * s * swingPalm.x;
+    const curHY = drawY + s * swingPalm.y;
+    if (!p.hasSpikeHandPos) {
+      p.prevSpikeHandX = curHX;
+      p.prevSpikeHandY = curHY;
+      p.hasSpikeHandPos = true;
+    } else {
+      p.prevSpikeHandX = p.spikeHandX;
+      p.prevSpikeHandY = p.spikeHandY;
+    }
+    p.spikeHandX = curHX;
+    p.spikeHandY = curHY;
+  }
 
   if (p.state === 'spike') {
     // 西田為左撇子，殘影改以左手腕 lWrist 為基準點
@@ -6455,8 +6776,14 @@ function updateCamera(dt) {
     targetY = Math.min(targetY, maxCamY);
   }
 
-  const kPos = 1 - Math.exp(-7.0 * dt);
-  const kZoom = 1 - Math.exp(-5.0 * dt);
+  if (leonCloseup.active) {
+    targetZoom = 1.65;
+    targetX = leonCloseup.x;
+    targetY = leonCloseup.y;
+  }
+
+  const kPos = 1 - Math.exp(-(leonCloseup.active ? 14.0 : 7.0) * dt);
+  const kZoom = 1 - Math.exp(-(leonCloseup.active ? 12.0 : 5.0) * dt);
   camZoom += (targetZoom - camZoom) * kZoom;
   camX += (targetX - camX) * kPos;
   camY += (targetY - camY) * kPos;
@@ -7065,15 +7392,28 @@ function loop(now) {
         if (c.life <= 0) callouts.splice(i, 1);
       }
 
+      let simDt = dt;
+      if (leonCloseup.active) {
+        leonCloseup.timer -= dt;
+        leonCloseup.x = ball.x;
+        leonCloseup.y = ball.y;
+        simDt = dt * 0.22;
+        if (leonCloseup.timer <= 0) {
+          leonCloseup.active = false;
+          leonCloseup.timer = 0;
+        }
+      }
+
       if (hitstop > 0) {
         hitstop -= dt;
       } else {
-        if (ball.squash > 0) ball.squash = Math.max(0, ball.squash - dt * 11.5);
-        updateEntity(player, getPlayerMoveInput(), dt);
-        updateTeamAI(playerMate, player, teamR, dt);
-        updateTeamAI(cpu, cpuMate, teamL, dt);
-        updateTeamAI(cpuMate, cpu, teamL, dt);
-        updateBall(dt);
+        const squashDecay = leonCloseup.active ? 1.8 : 11.5;
+        if (ball.squash > 0) ball.squash = Math.max(0, ball.squash - simDt * squashDecay);
+        updateEntity(player, getPlayerMoveInput(), simDt);
+        updateTeamAI(playerMate, player, teamR, simDt);
+        updateTeamAI(cpu, cpuMate, teamL, simDt);
+        updateTeamAI(cpuMate, cpu, teamL, simDt);
+        updateBall(simDt);
         updateGuardUI();
         updateSkillHud();
         updateActionButtons();
