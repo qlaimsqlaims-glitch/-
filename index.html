@@ -3265,6 +3265,31 @@ function checkBallHit(p) {
           trySpin = Math.min(135, trySpin * 1.14);
           sol = solveNetSafeAngle(ball.x, ball.y, tryDeg, Math.max(700, trySpd), trySpin, dirToNet, speedMul);
         }
+      } else if (isJumpServeHit && p.id === 'nikolov') {
+        // 亞力•尼科高疊層跳發落點修正：優先壓低角度與強化上旋，避免身體素質疊高後直接轟出底線
+        const oppLimitL = COURT_LEFT + 55;
+        const oppLimitR = COURT_RIGHT - 55;
+        const estDrop = (vx, vy, sp) => {
+          const dyDrop = (GROUND_Y - ball.r) - ball.y;
+          const topspin = vx * sp > 0 ? Math.min(4800, vx * sp * 0.055 * 1.25) : 0;
+          const effG = BALL_GRAVITY + topspin * 0.80;
+          const disc = vy * vy + 2 * effG * dyDrop;
+          if (disc < 0) return ball.x + vx * 0.8;
+          const t = (-vy + Math.sqrt(disc)) / effG;
+          return ball.x + vx * t * 0.95;
+        };
+        let trySpd = totalSpeed;
+        let tryDeg = sol.angleDeg;
+        let trySpin = spin;
+        for (let k = 0; k < 16; k++) {
+          const lx = estDrop(sol.vx, sol.vy, sol.sp);
+          const isOut = (dirToNet > 0 && lx > oppLimitR) || (dirToNet < 0 && lx < oppLimitL);
+          if (!isOut) break;
+          tryDeg = Math.min(28, tryDeg + 2.5);
+          trySpin = Math.min(220, trySpin * 1.12);
+          trySpd *= 0.92;
+          sol = solveNetSafeAngle(ball.x, ball.y, tryDeg, Math.max(780, trySpd), trySpin, dirToNet, speedMul);
+        }
       }
       const finalDeg = sol.angleDeg;
 
