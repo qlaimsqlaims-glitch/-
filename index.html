@@ -212,10 +212,22 @@
   }
   .preview-meta {
     position: relative; z-index: 2;
-    display: flex; flex-direction: column; justify-content: center; gap: 2px;
-    min-width: 0; min-height: 0; flex: 1;
-    overflow: visible;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 4px;
+    align-self: stretch;
+    min-width: 0; min-height: 0; max-height: 100%; flex: 1;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 2px 6px 4px 0;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 224, 102, 0.45) transparent;
   }
+  .preview-meta::-webkit-scrollbar { width: 3px; }
+  .preview-meta::-webkit-scrollbar-thumb {
+    background: rgba(255, 224, 102, 0.45);
+    border-radius: 99px;
+  }
+  .preview-meta > * { flex-shrink: 0; }
   .preview-top-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
   .preview-num {
     font-size: 13px; font-weight: 900; font-style: italic;
@@ -247,20 +259,9 @@
     letter-spacing: 0.5px; line-height: 1.15; color: #ffffff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .preview-trait {
+        .preview-trait {
     display: flex; flex-direction: column; gap: 5px;
-    max-height: 74px;
-    overflow-y: auto; overflow-x: hidden;
-    padding-right: 4px;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 224, 102, 0.45) transparent;
-  }
-  .preview-trait::-webkit-scrollbar { width: 3px; }
-  .preview-trait::-webkit-scrollbar-thumb {
-    background: rgba(255, 224, 102, 0.45);
-    border-radius: 99px;
+    overflow: visible;
   }
   .preview-bio {
     font-size: 10.5px; color: rgba(255,255,255,0.82); line-height: 1.38;
@@ -1078,7 +1079,8 @@ const NET_TOP_Y = 342;
 const CEILING_Y = -360;         // 挑高屋頂以配合高拋發球
 const GRAVITY = 1520;
 const BALL_GRAVITY = GRAVITY * 0.64;
-const KMH_FACTOR = 0.062;
+const KMH_FACTOR = 0.0273;       // 扣球時速倍率（180 -> 120）
+const SERVE_KMH_FACTOR = 0.048;  // 發球時速倍率（118 -> 138）
 
 function makeSoftClipCurve(amount = 2.8) {
   const n = 256;
@@ -1673,8 +1675,8 @@ function computeDerived(stats, heightCm = BASE_HEIGHT_CM, isLeon = false) {
 function estimateSpikeRangeKmh(stats, heightCm = BASE_HEIGHT_CM, isLeon = false) {
   const d = computeDerived(stats, heightCm, isLeon);
   const jmpBonus = Math.min(1, Math.max(0, (d.vertCm - 60) / 60));
-  const lo = Math.round(Math.max(660, (1055 + jmpBonus * 140) * d.atkSpeedMul) * KMH_FACTOR);
-  const hi = Math.round(Math.max(760, (1300 + jmpBonus * 170) * d.atkSpeedMul) * KMH_FACTOR);
+  const lo = Math.round(Math.max(660, (1055 + jmpBonus * 140) * d.atkSpeedMul * 1.52) * KMH_FACTOR);
+  const hi = Math.round(Math.max(760, (1300 + jmpBonus * 170) * d.atkSpeedMul * 1.69) * KMH_FACTOR);
   return `${lo}–${hi} km/h`;
 }
 
@@ -2461,7 +2463,7 @@ function solveNetSafeAngle(sx, sy, baseAngleDeg, totalSpeed, spinMag, dirToNet, 
     const rad = (deg * Math.PI) / 180;
     const vx = dirToNet * Math.cos(rad) * totalSpeed;
     const vy = Math.sin(rad) * totalSpeed;
-    const sp = dirToNet * Math.min(102, spinMag * (0.72 + 0.36 * speedMul));
+    const sp = dirToNet * Math.min(220, spinMag * (0.72 + 0.36 * speedMul));
     return { vx, vy, sp };
   };
 
@@ -2714,7 +2716,7 @@ function executeFloatServe(p) {
   ball.isFloat = true;
   ball.floatPhase = 0;
   ball.spikePower = 38 * p.derived.atkScale;
-  ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
+  ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * SERVE_KMH_FACTOR);
   resetTouchRule();
   ball.lastHitBy = p.side;
   ball.isServeAceCandidate = true;
@@ -3126,6 +3128,7 @@ function checkBallHit(p) {
         // 端線外強力跳發：提高一點過網仰角並收斂上旋，避免過網前就墜網
         const isNishida = p.id === 'nishida';
         const isFatty = p.id === 'fatty';
+        const isLeon = p.id === 'leon';
         if (isFatty) {
           // 小胖專屬低點跳發：拉高起飛仰角與初速並控制過網前上旋，確保越網後急墜進界內
           targetDeg = -32 + Math.max(0, moveAim) * 5;
@@ -3134,8 +3137,15 @@ function checkBallHit(p) {
           label = '神之手腕跳發!';
           color = '#ffe066';
           powerRating = (78 + jumpRatio * 18) * atkScale;
-        }
- else {
+        } else if (isLeon) {
+          // 萊昂專屬高點重砲跳發：壓低過網角度並強化上旋，讓超高球速能穩定砸進界內
+          targetDeg = 8 + Math.max(0, moveAim) * 6;
+          totalSpeed = (1000 + jumpRatio * 210) * speedMul * 0.88;
+          spin = 58 + jumpRatio * 22;
+          label = '重砲跳發!';
+          color = '#ff4d4f';
+          powerRating = (96 + jumpRatio * 24) * atkScale;
+        } else {
           targetDeg = -4 + Math.max(0, moveAim) * 6;
           totalSpeed = (1110 + jumpRatio * 260) * speedMul * (isNishida ? 1.12 : 1.04);
           spin = (40 + jumpRatio * 16) * (isNishida ? 1.24 : 1.0);
@@ -3200,8 +3210,8 @@ function checkBallHit(p) {
       spin = spin * p.derived.spinMul; // 套用角色旋轉力，萊昂的上旋會非常誇張
       let sol = solveNetSafeAngle(ball.x, ball.y, targetDeg, totalSpeed, spin, dirToNet, speedMul);
 
-      // 高攻擊力與跳發界內落點修正：避免萊昂、疊層後的尼科等重砲手一發球/扣球就轟出對面底線
-      if (p.isAI || isJumpServeHit) {
+      // 僅對 AI 進行界內落點修正；玩家跳發取消強制降速，保留高球速與高旋轉手感
+      if (p.isAI) {
         const oppLimitL = COURT_LEFT + (isJumpServeHit ? 55 : 40);
         const oppLimitR = COURT_RIGHT - (isJumpServeHit ? 55 : 40);
         const estDrop = (vx, vy, sp) => {
@@ -3276,7 +3286,7 @@ function checkBallHit(p) {
       spikePointHudEl.textContent = `擊球點：${who}${actionTag} ${contactCm} cm（網高 ${NET_HEIGHT_CM}cm）`;
       updateSubStatsUI();
 
-      const isPerfect = !isJumpServeHit && ctxHit.dist < 46 && dy >= -14 && dy <= 24;
+      const isPerfect = ctxHit.dist < 46 && dy >= -14 && dy <= 24;
       if (isPerfect) {
         ball.vx *= 1.08;
         ball.vy *= 1.08;
@@ -3314,8 +3324,8 @@ function checkBallHit(p) {
         }
       }
 
-      // 萊昂專屬技能：［長臂重砲］高點好球時，世界最強純攻擊手額外大幅強化球速與破防威力
-      if (p.id === 'leon' && !isJumpServeHit && (isPerfect || aboveNet >= 10)) {
+      // 萊昂專屬技能：［長臂重砲］高點好球或跳發時，世界最強純攻擊手額外大幅強化球速與破防威力
+      if (p.id === 'leon' && (isPerfect || aboveNet >= 10)) {
         const bonusMul = isPerfect ? 1.16 : 1.09;
         ball.vx *= bonusMul;
         ball.vy *= bonusMul;
@@ -3435,17 +3445,22 @@ function checkBallHit(p) {
         }
       }
 
-      // 小胖專屬技能：［神之手腕］低空/站扣也能打出超高旋轉與貼網急墜球
+      // 小胖專屬技能：［神之手腕］過網前高弧度略過攔網，過網後迅速急墜
       if (p.id === 'fatty' && !isJumpServeHit) {
-        ball.spin *= 1.38;
-        ball.vx *= 0.96;
-        ball.vy += 120; // 手腕下壓讓球過網後更急墜
+        const netDist = Math.max(60, (NET_X - ball.x) * dirToNet);
+        const arcVx = Math.max(260, Math.min(430, 250 + netDist * 0.42));
+        ball.vx = dirToNet * arcVx;
+        ball.vy = -1140 - (isPerfect ? 55 : 0);
+        ball.spin = dirToNet * (150 + (isPerfect ? 25 : 0));
+        ball.isFattyDrop = true;
         ball.spikePower *= 1.08;
         ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
         if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
         updateSubStatsUI();
-        label = isPerfect ? '神之手腕!' : '手腕甩扣!';
+        label = isPerfect ? '神之手腕・急墜!' : '高弧甩扣!';
         color = '#ffe066';
+      } else {
+        ball.isFattyDrop = false;
       }
 
       // 楠本岳專屬技能：［無縫轉換］接球後 6 秒內攻擊力 +18 ＋［借手出界］對手網前攔網時強化打手得分
@@ -3476,6 +3491,11 @@ function checkBallHit(p) {
         updateSubStatsUI();
       }
 
+      if (isJumpServeHit) {
+        ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * SERVE_KMH_FACTOR);
+        if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
+        updateSubStatsUI();
+      }
       const finalKmh = ball.spikeKmh;
       const isMangaBW = p.id === 'mad_dog';
       const whoTag = p.name;
@@ -4477,9 +4497,41 @@ function updateBall(dt) {
     // 拋球階段(serve_toss)關閉上旋下壓並放輕重力，讓球保持旋轉但下落變慢、方便助跑
     const isToss = rallyPhase === 'serve_toss';
     const pastNet = (ball.lastHitBy === 'L' && ball.x > NET_X) || (ball.lastHitBy === 'R' && ball.x < NET_X);
-    const lateDropBonus = pastNet ? 1.48 : 0.72;
-    const maxMagnus = pastNet ? 4200 : 1800;
-    const magnusY = (!isToss && topspinAmount > 0) ? Math.min(maxMagnus, topspinAmount * 0.042 * lateDropBonus) : 0;
+    let magnusY = 0;
+    if (!isToss && ball.isFattyDrop && ball.isSpike) {
+      if (pastNet) {
+        // 過網後：強力煞車並斷崖式極速下墜砸進對方場內
+        ball.vx *= Math.pow(0.26, subDt);
+        magnusY = 7200;
+      } else {
+        // 過網前：取消下壓，維持高弧度完全越過攔網手
+        magnusY = 0;
+      }
+    } else {
+      // 依球相對於球網的距離平滑過渡下墜力（避免過網瞬間生硬折角）
+      const dir = ball.lastHitBy === 'L' ? 1 : -1;
+      const distPastNet = (ball.x - NET_X) * dir;
+      const isJumpServe = !isToss && ball.isServeAceCandidate && ball.isSpike;
+
+      if (isJumpServe) {
+        // 跳發專屬：過網前維持平直，過網後平滑增強上旋下墜並微幅收斂水平速度
+        const t = Math.max(0, Math.min(1, (distPastNet + 60) / 340));
+        const smooth = t * t * (3 - 2 * t);
+        const lateDropBonus = 0.38 + smooth * 2.47; // 0.38 平滑升至 2.85
+        const maxMagnus = 1200 + smooth * 8000;     // 1200 平滑升至 9200
+        magnusY = topspinAmount > 0 ? Math.min(maxMagnus, topspinAmount * 0.068 * lateDropBonus) : 0;
+        if (smooth > 0) {
+          ball.vx *= Math.pow(1 - smooth * 0.22, subDt);
+        }
+      } else {
+        // 在過網前 120px 到過網後 220px 之間，平滑從 0 過渡到 1
+        const t = Math.max(0, Math.min(1, (distPastNet + 120) / 340));
+        const smooth = t * t * (3 - 2 * t);
+        const lateDropBonus = 0.55 + smooth * 1.45; // 0.55 平滑升至 2.00
+        const maxMagnus = 1500 + smooth * 5500;     // 1500 平滑升至 7000
+        magnusY = (!isToss && topspinAmount > 0) ? Math.min(maxMagnus, topspinAmount * 0.052 * lateDropBonus) : 0;
+      }
+    }
 
     let floatAccY = 0;
     if (ball.isFloat && rallyPhase === 'playing') {
@@ -4685,59 +4737,15 @@ function drawBallRibbon(targetCtx, trail, r) {
   for (let i = 1; i < trail.length; i++) {
     const a = trail[i - 1], b = trail[i];
     const ratio = i / trail.length;
-    const isHot = b.kmh >= 86;
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
 
     targetCtx.save();
-    targetCtx.lineCap = 'butt';
-    // 排球少年漫畫風：外層厚黑墨線輪廓（尖尾撕裂感）
-    if (isHot || b.spike) {
-      targetCtx.strokeStyle = `rgba(10, 14, 22, ${ratio * 0.92})`;
-      targetCtx.lineWidth = r * (0.36 + ratio * (isHot ? 2.35 : 1.95));
-      targetCtx.beginPath(); targetCtx.moveTo(a.x, a.y); targetCtx.lineTo(b.x, b.y); targetCtx.stroke();
-    }
-
-    // 中層主色氣流
-    targetCtx.strokeStyle = isHot
-      ? `rgba(255, 196, 46, ${ratio * 0.96})`
-      : (b.isFloat ? `rgba(116, 192, 252, ${ratio * 0.56})` : (b.spike ? `rgba(255, 146, 43, ${ratio * 0.85})` : `rgba(255, 255, 255, ${ratio * 0.34})`));
-    targetCtx.lineWidth = r * (0.18 + ratio * (isHot ? 1.65 : 1.35));
-    targetCtx.beginPath(); targetCtx.moveTo(a.x, a.y); targetCtx.lineTo(b.x, b.y); targetCtx.stroke();
-
-    // 內層純白高速撕裂切線 + 兩側細微動漫風壓線
-    if ((b.spike || isHot) && ratio > 0.2) {
-      targetCtx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.98})`;
-      targetCtx.lineWidth = r * (0.1 + ratio * 0.72);
-      targetCtx.beginPath(); targetCtx.moveTo(a.x, a.y); targetCtx.lineTo(b.x, b.y); targetCtx.stroke();
-
-      if (ratio > 0.45 && i % 2 === 0) {
-        const off = r * (0.7 + ratio * 0.55);
-        targetCtx.strokeStyle = isHot ? 'rgba(255,255,255,0.82)' : 'rgba(10,14,22,0.55)';
-        targetCtx.lineWidth = 1.8;
-        targetCtx.beginPath();
-        targetCtx.moveTo(a.x + nx * off, a.y + ny * off);
-        targetCtx.lineTo(b.x + nx * off, b.y + ny * off);
-        targetCtx.moveTo(a.x - nx * off, a.y - ny * off);
-        targetCtx.lineTo(b.x - nx * off, b.y - ny * off);
-        targetCtx.stroke();
-      }
-
-      // 112+ km/h 暴扣專屬閃電鋸齒電弧
-      if (b.kmh >= 112 && ratio > 0.35 && i % 2 === 1) {
-        const zig = ((i % 4 === 1) ? 1 : -1) * r * (1.2 + ratio * 0.9);
-        const mx = (a.x + b.x) * 0.5 + nx * zig;
-        const my = (a.y + b.y) * 0.5 + ny * zig;
-        targetCtx.strokeStyle = `rgba(255, 232, 102, ${ratio * 0.95})`;
-        targetCtx.lineWidth = 2.6;
-        targetCtx.beginPath();
-        targetCtx.moveTo(a.x, a.y);
-        targetCtx.lineTo(mx, my);
-        targetCtx.lineTo(b.x, b.y);
-        targetCtx.stroke();
-      }
-    }
+    targetCtx.lineCap = 'round';
+    targetCtx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.34})`;
+    targetCtx.lineWidth = r * (0.18 + ratio * 1.35);
+    targetCtx.beginPath();
+    targetCtx.moveTo(a.x, a.y);
+    targetCtx.lineTo(b.x, b.y);
+    targetCtx.stroke();
     targetCtx.restore();
   }
 }
