@@ -216,31 +216,42 @@
     min-width: 0; min-height: 0; flex: 1;
     overflow: visible;
   }
-  .preview-top-row { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; min-width: 0; }
+  .preview-top-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
   .preview-num {
-    font-size: 14px; font-weight: 900; font-style: italic;
-    color: rgba(255,255,255,0.48); letter-spacing: 0.4px; flex-shrink: 0;
+    font-size: 13px; font-weight: 900; font-style: italic;
+    color: rgba(255,255,255,0.45); letter-spacing: 0.4px; flex-shrink: 0;
   }
   .preview-badge {
     display: inline-block; width: fit-content; max-width: 100%;
-    font-size: 9.5px; font-weight: 900; letter-spacing: 0.3px;
+    font-size: 10px; font-weight: 900; font-style: italic; letter-spacing: 0.5px;
     padding: 2px 8px; border-radius: 3px;
     transform: skewX(-10deg);
     background: #ffe066; color: #111827;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .preview-badge.tier-S { background: linear-gradient(135deg, #ffe066 0%, #ffa94d 100%); color: #111827; }
+  .preview-badge.tier-A { background: linear-gradient(135deg, #74c0fc 0%, #339af0 100%); color: #0e1420; }
+  .preview-badge.tier-B { background: linear-gradient(135deg, #8ce99a 0%, #40c057 100%); color: #0e1420; }
+  .preview-pos {
+    display: inline-block;
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.4px;
+    padding: 2px 7px; border-radius: 3px;
+    transform: skewX(-10deg);
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: rgba(255,255,255,0.92);
+    white-space: nowrap; flex-shrink: 0;
   }
   .preview-name {
     font-size: 20px; font-weight: 900; font-style: italic;
-    letter-spacing: 0.5px; line-height: 1.12; color: #ffffff;
+    letter-spacing: 0.5px; line-height: 1.15; color: #ffffff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .preview-trait {
-    font-size: 10.5px; color: rgba(255,255,255,0.78); line-height: 1.38;
-    max-height: 62px;
-    overflow-y: auto;
-    overflow-x: hidden;
+    display: flex; flex-direction: column; gap: 5px;
+    max-height: 74px;
+    overflow-y: auto; overflow-x: hidden;
     padding-right: 4px;
-    word-break: break-word;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
     scrollbar-width: thin;
@@ -250,6 +261,50 @@
   .preview-trait::-webkit-scrollbar-thumb {
     background: rgba(255, 224, 102, 0.45);
     border-radius: 99px;
+  }
+  .preview-bio {
+    font-size: 10.5px; color: rgba(255,255,255,0.82); line-height: 1.38;
+    word-break: break-word;
+  }
+  .preview-skill-list {
+    display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  .skill-chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 3px;
+    transform: skewX(-8deg);
+    background: rgba(255, 224, 102, 0.14);
+    border: 1px solid rgba(255, 224, 102, 0.45);
+    color: #ffe066;
+    font-size: 9.5px; font-weight: 800; line-height: 1.2;
+  }
+  .skill-chip > span { display: inline-block; transform: skewX(8deg); }
+
+  /* 詳細資料彈窗：技能獨立卡片與簡介區塊 */
+  .detail-bio-box {
+    background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px; padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,0.9);
+  }
+  .detail-skill-list {
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .detail-skill-card {
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-left: 3px solid #ffe066;
+    border-radius: 7px; padding: 8px 11px;
+  }
+  .detail-skill-name {
+    font-size: 12px; font-weight: 900; color: #ffe066; margin-bottom: 2px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .detail-skill-tag {
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 3px;
+    background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85);
+  }
+  .detail-skill-desc {
+    font-size: 11.5px; line-height: 1.45; color: rgba(255,255,255,0.86);
   }
   .preview-detail-btn {
     flex-shrink: 0; position: relative; z-index: 5;
@@ -424,6 +479,9 @@
   }
   .tier-tab[data-tier="A"].active {
     background: linear-gradient(135deg, #74c0fc 0%, #339af0 100%);
+  }
+  .tier-tab[data-tier="B"].active {
+    background: linear-gradient(135deg, #8ce99a 0%, #40c057 100%);
   }
   .tier-tab[data-tier="ALL"].active {
     background: #ffffff;
@@ -853,7 +911,8 @@
       <div class="preview-meta">
         <div class="preview-top-row">
           <span class="preview-num" id="previewNum">#7</span>
-          <span class="preview-badge" id="previewRole">S+ 破壞神</span>
+          <span class="preview-badge" id="previewRole">S 級</span>
+          <span class="preview-pos" id="previewPos">主攻</span>
         </div>
         <div class="preview-name" id="previewName">萊昂</div>
         <div class="preview-trait" id="previewTrait"></div>
@@ -883,7 +942,8 @@
         <div class="detail-name-row">
           <span class="detail-num" id="detailNum">#7</span>
           <span class="detail-name" id="detailName">萊昂</span>
-          <span class="detail-role" id="detailRole">S+ 破壞神</span>
+          <span class="preview-badge" id="detailRole">S 級</span>
+          <span class="preview-pos" id="detailPos">主攻</span>
         </div>
         <div style="font-size:11px; color:rgba(255,255,255,0.62);" id="detailSub">203cm ／ 96kg</div>
       </div>
@@ -891,12 +951,16 @@
     </div>
     <div class="detail-body">
       <div>
-        <div class="detail-section-title">完整能力值與彈跳數據</div>
-        <div class="detail-grid" id="detailStatsGrid"></div>
+        <div class="detail-section-title">角色簡介</div>
+        <div class="detail-bio-box" id="detailBio"></div>
       </div>
       <div>
-        <div class="detail-section-title">角色定位與完整技能說明</div>
-        <div class="detail-trait-box" id="detailTrait"></div>
+        <div class="detail-section-title">專屬技能</div>
+        <div class="detail-skill-list" id="detailSkills"></div>
+      </div>
+      <div>
+        <div class="detail-section-title">完整能力值與彈跳數據</div>
+        <div class="detail-grid" id="detailStatsGrid"></div>
       </div>
     </div>
   </div>
@@ -1438,10 +1502,17 @@ const CHARACTERS = [
     id: 'fatty',
     num: '67',
     name: '小胖',
-    role: 'A 佛系重坦',
+    tier: 'B',
+    pos: '舉球員',
+    role: 'B 舉球員',
     heightCm: 180,
     weightKg: 150,
-    trait: '【180cm／150kg｜球感極好的移動盾牆】［肉盾吸收］接球範圍大幅增加且減傷30%，球打在身上也能自動緩衝彈起。［不動如山］速度極慢、幾乎無法魚躍救遠球，但站立接球不會被破防擊退。［神之手腕］幾乎跳不起來，扣球接近站著扣，但手腕極好，擁有超高旋轉與貼網急墜球感。',
+    bio: '擁有很好的球感，但是很胖。',
+    skills: [
+      { name: '肉盾吸收', tag: '被動', desc: '接球範圍大幅增加且減傷 30%，球打在身上也能自動緩衝彈起。' },
+      { name: '不動如山', tag: '被動', desc: '速度極慢、幾乎無法魚躍救遠球，但站立接球不會被破防擊退。' },
+      { name: '神之手腕', tag: '進攻', desc: '幾乎跳不起來，扣球接近站著扣，但手腕極好，擁有超高旋轉與貼網急墜球感。' }
+    ],
     color: '#f5d2be',       // 膚色
     backColor: '#c9a48e',   // 後側肢體陰影膚色
     shortsColor: '#0e0e11', // 黑色美津農短褲
@@ -1454,10 +1525,16 @@ const CHARACTERS = [
     id: 'leon',
     num: '7',
     name: '萊昂',
-    role: 'S+ 破壞神',
+    tier: 'S',
+    pos: '主攻',
+    role: 'S 主攻',
     heightCm: 203,
     weightKg: 96,
-    trait: '【203cm／96kg｜世界最強純攻擊手】［長臂重砲］高點扣球（高於網口）或完美擊球時大幅強化球速與破防威力，重扣額外造成 +25% 破防傷害，極易打穿防線。［長臂高牆］網前攔網額外增加前伸距離與攔網高度，憑藉超長臂展形成網前屏障。［短板］防守與移動速度仍低於頂尖全能型主攻。',
+    bio: '曾經的世界第一主攻手，上了年紀後防守跟速度就沒那麼強了，但攻擊還是有非常強大的統治力。',
+    skills: [
+      { name: '長臂重砲', tag: '進攻', desc: '高點扣球（高於網口）或完美擊球時大幅強化球速與破防威力，重扣額外造成 +25% 破防傷害。' },
+      { name: '長臂高牆', tag: '攔網', desc: '網前攔網額外增加前伸距離與攔網高度，憑藉超長臂展形成網前屏障。' }
+    ],
     color: '#6b4226',       // 深棕黑皮膚
     backColor: '#4a2c18',   // 後側肢體陰影膚色
     shortsColor: '#1c1111', // 黑紅暗色短褲
@@ -1470,10 +1547,15 @@ const CHARACTERS = [
     id: 'nishida',
     num: '11',
     name: '西田沒智',
-    role: 'S 左撇子重砲手',
+    tier: 'S',
+    pos: '副攻',
+    role: 'S 副攻',
     heightCm: 186,
     weightKg: 86,
-    trait: '【186cm／86kg｜技能：左撇子重砲手】速度極快、彈跳驚人的小快靈，左撇子跳發與扣球具備極強旋轉與球速。',
+    bio: '小快靈的世界級攻擊手，擁有極快的反應與扣球轉換速度，強勁的左撇子跳發讓對手吃盡苦頭。',
+    skills: [
+      { name: '左撇子重砲手', tag: '進攻', desc: '左撇子跳發與扣球具備極強旋轉與球速，能打出鬼旋重砲與極速扣殺。' }
+    ],
     color: '#f7d7c4',       // 明亮膚色
     backColor: '#c9a38c',   // 後側肢體陰影膚色
     shortsColor: '#141414', // 深黑短褲
@@ -1487,10 +1569,16 @@ const CHARACTERS = [
     id: 'nikolov',
     num: '23',
     name: '亞力•尼科',
-    role: 'S 重砲主攻',
+    tier: 'S',
+    pos: '主攻/副攻',
+    role: 'S 主攻/副攻',
     heightCm: 206,
     weightKg: 105,
-    trait: '【206cm／105kg｜世界前五主攻】［身體素質］每次扣球增加+4攻擊與旋轉（無上限）。［修正球］高球與非完美壞球皆能強勢扣殺並獲得增傷（最多+50）。',
+    bio: 'Z世代最強主攻手，會隨著氣勢變得越來越強，號稱什麼球都能得分。',
+    skills: [
+      { name: '身體素質', tag: '疊層', desc: '每次扣球（含跳發）增加 +4 攻擊力與 +4 旋轉力（無上限）。' },
+      { name: '修正球', tag: '進攻', desc: '高球與非完美壞球皆能強勢扣殺並獲得增傷（最多 +50 ATK）。' }
+    ],
     color: '#f5d2be',       // 歐陸明亮膚色
     backColor: '#c9a48e',   // 後側陰影膚色
     shortsColor: '#143326', // 深森林綠短褲（保加利亞元素）
@@ -1503,10 +1591,16 @@ const CHARACTERS = [
     id: 'mad_dog',
     num: '16',
     name: '狂犬',
-    role: 'A+ 躁動者',
+    tier: 'A',
+    pos: '副攻',
+    role: 'A 副攻',
     heightCm: 179,
     weightKg: 71,
-    trait: '【179cm／71kg｜高中生】［躁動］對手每得一分+2攻擊/+3旋轉/+1cm摸高，但扣球威力不穩定會隨機波動。［弓身］滯空越久攻擊力越高（最多+30）。',
+    bio: '身體素質很強的高中生，擁有很強的核心力量，能在空中比別人撐的更久，但個性很不穩定。',
+    skills: [
+      { name: '躁動', tag: '疊層', desc: '對手每得一分 +2 攻擊 / +3 旋轉 / +1cm 摸高，但扣球威力不穩定會隨機波動。' },
+      { name: '弓身', tag: '進攻', desc: '滯空越久攻擊力越高（最多 +30 ATK）；每局首次滿弓扣球觸發解放爆發。' }
+    ],
     color: '#f5d2be',       // 膚色
     backColor: '#c9a48e',   // 後側肢體陰影膚色
     shortsColor: '#1c7ed6', // 藍色褲子
@@ -1520,10 +1614,17 @@ const CHARACTERS = [
     id: 'kusumoto',
     num: '6',
     name: '楠本岳',
-    role: 'S 全能小巨人',
+    tier: 'A',
+    pos: '主攻手',
+    role: 'A 主攻手',
     heightCm: 177,
     weightKg: 68,
-    trait: '【177cm／68kg｜職業主攻・小個子的目標】［世界級防守］接球與魚躍減傷35%並穩定墊高。［無縫轉換］接球後6秒內進入反擊態勢，攻擊力+18且不影響進攻節奏。［借手出界］對手網前攔網時觸發觀察攔網，強化球速與旋轉更容易打手得分！',
+    bio: '擁有非常強大的接發球與防守能力，並且能很好的進行攻擊轉換，習慣在空中看清攔網手後再決定扣哪裡。',
+    skills: [
+      { name: '世界級防守', tag: '防守', desc: '接球與魚躍減傷 35% 並穩定墊高。' },
+      { name: '無縫轉換', tag: '反擊', desc: '接球後 6 秒內進入反擊態勢，攻擊力 +18。' },
+      { name: '借手出界', tag: '進攻', desc: '對手網前攔網時強化球速與旋轉，更容易打手得分。' }
+    ],
     color: '#f5d2be',       // 膚色
     backColor: '#c9a48e',   // 後側陰影膚色
     shortsColor: '#f8f9fa', // 白色短褲
@@ -2190,6 +2291,7 @@ function resetTouchRule() {
   teamTouches = 0;
   touchSide = null;
   lastTouchPlayer = null;
+  ball.touchCooldown = 0;
   ball.isTouchBall = false;
   ball.noTouchSpike = false;
   ball.isServeAceCandidate = false;
@@ -2210,9 +2312,13 @@ function recordBallTouch(p, isBlock = false) {
     touchSide = p.side;
     teamTouches = 1;
     lastTouchPlayer = p;
+    ball.touchCooldown = 0.25;
     ball.lastHitBy = p.side;
     ball.noTouchSpike = false;
-    ball.isServeAceCandidate = false;
+    // 接發球第 1 擊若噴掉仍算發球 Ace；直到球回到發球方或接發方第 2 擊才解除
+    if (p.side === serverSide) {
+      ball.isServeAceCandidate = false;
+    }
     return true;
   }
 
@@ -2225,7 +2331,9 @@ function recordBallTouch(p, isBlock = false) {
 
   teamTouches++;
   lastTouchPlayer = p;
+  ball.touchCooldown = 0.25;
   ball.lastHitBy = p.side;
+  ball.isServeAceCandidate = false;
 
   // 第四次觸球 -> 四擊犯規
   if (teamTouches > 3) {
@@ -2330,8 +2438,9 @@ function willClearNet(sx, sy, vx, vy, spin, dirToNet, clearance = 6) {
   for (let i = 0; i < 180; i++) {
     const topspin = cvx * cspin;
     const pastNet = (dirToNet > 0 && x > NET_X) || (dirToNet < 0 && x < NET_X);
-    const lateDropBonus = pastNet ? 1.48 : 0.85;
-    const magnusY = topspin > 0 ? Math.min(2450, topspin * 0.042 * lateDropBonus) : 0;
+    const lateDropBonus = pastNet ? 1.48 : 0.72;
+    const maxMagnus = pastNet ? 4200 : 1800;
+    const magnusY = topspin > 0 ? Math.min(maxMagnus, topspin * 0.042 * lateDropBonus) : 0;
     cvx *= Math.pow(0.96, stepDt);
     cvy += (BALL_GRAVITY + magnusY) * stepDt;
     x += cvx * stepDt;
@@ -2449,12 +2558,13 @@ function resetRally(scorer, fullReset = false) {
 
   // 初始化左右各 2 名球員站位
   const initPlayer = (p, side, isFront, isServerSide) => {
+    const isAiFatty = p.isAI && p.id === 'fatty';
     if (side === 'L') {
-      const srvX = p.isAI ? (WORLD_LEFT + 70) : (COURT_LEFT - 115);
+      const srvX = p.isAI ? (isAiFatty ? COURT_LEFT - 95 : WORLD_LEFT + 70) : (COURT_LEFT - 115);
       p.x = isFront ? (NET_X - 165) : (isServerSide ? srvX : COURT_LEFT + 225);
       p.facing = 1;
     } else {
-      const srvX = p.isAI ? (WORLD_RIGHT - 70) : (COURT_RIGHT + 115);
+      const srvX = p.isAI ? (isAiFatty ? COURT_RIGHT + 95 : WORLD_RIGHT - 70) : (COURT_RIGHT + 115);
       p.x = isFront ? (NET_X + 165) : (isServerSide ? srvX : COURT_RIGHT - 225);
       p.facing = -1;
     }
@@ -2957,6 +3067,8 @@ function updateEntity(p, moveVal, dt) {
 function checkBallHit(p) {
   if (!ball.active || p.hasHitInState || rallyPhase === 'serve_ready' || rallyPhase === 'scored') return;
   if (rallyPhase === 'serve_toss' && p.side !== serverSide) return;
+  // 防止同隊兩人在極短時間內同時碰到同一顆球，直接消耗兩次觸球
+  if (ball.touchCooldown > 0 && touchSide === p.side) return;
 
   const dirToNet = p.side === 'L' ? 1 : -1;
   const atkScale = p.derived.atkScale;
@@ -3015,14 +3127,15 @@ function checkBallHit(p) {
         const isNishida = p.id === 'nishida';
         const isFatty = p.id === 'fatty';
         if (isFatty) {
-          // 小胖專屬低點跳發：拉高起飛仰角並控制過網前上旋，確保越網後急墜進界內
-          targetDeg = -28 + Math.max(0, moveAim) * 6;
-          totalSpeed = (1190 + jumpRatio * 160) * Math.max(0.98, speedMul);
-          spin = 9.5 + jumpRatio * 4; // 乘上小胖高 spinMul 後約等於 20+ 上旋，兼顧過網與急墜
+          // 小胖專屬低點跳發：拉高起飛仰角與初速並控制過網前上旋，確保越網後急墜進界內
+          targetDeg = -32 + Math.max(0, moveAim) * 5;
+          totalSpeed = (1320 + jumpRatio * 150) * Math.max(1.0, speedMul);
+          spin = 7.5 + jumpRatio * 3; // 乘上小胖高 spinMul 後約等於 16+ 上旋，兼顧過網與急墜
           label = '神之手腕跳發!';
           color = '#ffe066';
           powerRating = (78 + jumpRatio * 18) * atkScale;
-        } else {
+        }
+ else {
           targetDeg = -4 + Math.max(0, moveAim) * 6;
           totalSpeed = (1110 + jumpRatio * 260) * speedMul * (isNishida ? 1.12 : 1.04);
           spin = (40 + jumpRatio * 16) * (isNishida ? 1.24 : 1.0);
@@ -3258,8 +3371,11 @@ function checkBallHit(p) {
           color = '#ffffff';
         }
 
-        // 每局首次滿弓（+30）扣球：播放專屬動畫、此球額外+50攻擊、鎖定正面暴走不失常
+        // 每局首次滿弓（+30）扣球：播放專屬動畫、此球額外+50攻擊與+50旋轉力SPN、鎖定正面暴走不失常
         if (isFirstFullBowUlt) {
+          const baseSpn = p.stats.spn || 140;
+          const spnBoostMul = Math.pow((baseSpn + 50) / baseSpn, 1.35);
+          ball.spin *= spnBoostMul;
           p.hasPlayedUlt = true;
           playUltCutscene('maddog_ult.mp4');
         }
@@ -3272,6 +3388,37 @@ function checkBallHit(p) {
         ball.vx *= wildMul;
         ball.vy *= wildMul;
         ball.spikePower *= wildMul;
+
+        // 狂犬跳發增幅後再做一次界內落點修正，避免超高速球直接轟出底線
+        if (isJumpServeHit) {
+          const oppLimitL = COURT_LEFT + 55;
+          const oppLimitR = COURT_RIGHT - 55;
+          const estDrop = (vx, vy, sp) => {
+            const dyDrop = (GROUND_Y - ball.r) - ball.y;
+            const topspin = vx * sp > 0 ? Math.min(4200, vx * sp * 0.042 * 1.15) : 0;
+            const effG = BALL_GRAVITY + topspin * 0.78;
+            const disc = vy * vy + 2 * effG * dyDrop;
+            if (disc < 0) return ball.x + vx * 0.8;
+            const t = (-vy + Math.sqrt(disc)) / effG;
+            return ball.x + vx * t * 0.95;
+          };
+          let trySpd = Math.hypot(ball.vx, ball.vy);
+          let tryDeg = (Math.atan2(ball.vy, Math.abs(ball.vx)) * 180) / Math.PI;
+          let trySpin = Math.abs(ball.spin);
+          for (let k = 0; k < 10; k++) {
+            const lx = estDrop(ball.vx, ball.vy, ball.spin);
+            const isOut = (dirToNet > 0 && lx > oppLimitR) || (dirToNet < 0 && lx < oppLimitL);
+            if (!isOut) break;
+            trySpd *= 0.93;
+            tryDeg = Math.min(28, tryDeg + 2.8);
+            trySpin = Math.min(180, trySpin * 1.12);
+            const fixSol = solveNetSafeAngle(ball.x, ball.y, tryDeg, Math.max(780, trySpd), trySpin, dirToNet, speedMul);
+            ball.vx = fixSol.vx;
+            ball.vy = fixSol.vy;
+            ball.spin = fixSol.sp;
+          }
+        }
+
         ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
         if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
         updateSubStatsUI();
@@ -3708,14 +3855,15 @@ function checkBallHit(p) {
           spawnCallout(p.x, p.y - 128, 'BLOCK BREAK!', '#ff4d4f', '硬攔被打穿');
           sfx.guardBreak(seg.cx);
         } else {
-          // 硬攔網成功：直接罩下對面的球到地板上！
-          ball.vx = dirToNet * (210 + Math.random() * 140);
-          ball.vy = 680 + Math.max(0, -atkDiff) * 3.5 + (ball.isSpike ? 140 : 0);
-          ball.spin = dirToNet * 46;
+          // 硬攔網成功：依扣球手攻擊力加速反彈砸地，並大幅提高 Cover 救球時的體力消耗
+          const spikerAtkBonus = Math.max(0, (attacker.stats.atk || 150) - 120);
+          ball.vx = dirToNet * (230 + spikerAtkBonus * 1.45 + Math.random() * 130);
+          ball.vy = 840 + spikerAtkBonus * 3.2 + Math.max(0, -atkDiff) * 3.5 + (ball.isSpike ? 180 : 0);
+          ball.spin = dirToNet * 54;
           ball.lastHitBy = p.side;
           ball.isSpike = true;
           ball.isFloat = false;
-          ball.spikePower = 82;
+          ball.spikePower = Math.round(108 + spikerAtkBonus * 0.65);
           ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
           rallyCount++; updateSubStatsUI();
           hitstop = 0.078;
@@ -3913,27 +4061,40 @@ function updateTeamAI(p, mate, oppTeam, dt) {
     return;
   }
 
-  // 非發球準備時間的預設站位（前排貼網、後排守後場）
+  // 判斷對手是否正在進行強力跳發準備，或強力發球剛飛出
+  const isOppJumpServePrep = serverSide !== side && rallyPhase === 'serve_toss';
+  const isOppPowerServeFlight =
+    rallyPhase === 'playing' &&
+    ball.isServeAceCandidate &&
+    ball.lastHitBy !== side &&
+    ball.isSpike;
+
+  // 非發球準備時間的預設站位（對手強力發球時，前排主動退防至中後場幫忙接發球）
+  const frontHomeX = (isOppJumpServePrep || isOppPowerServeFlight)
+    ? (side === 'L' ? NET_X - 310 : NET_X + 310)
+    : (side === 'L' ? NET_X - 115 : NET_X + 115);
+
   const homeX = side === 'L'
-    ? (isFront ? NET_X - 115 : COURT_LEFT + 225)
-    : (isFront ? NET_X + 115 : COURT_RIGHT - 225);
+    ? (isFront ? frontHomeX : COURT_LEFT + 225)
+    : (isFront ? frontHomeX : COURT_RIGHT - 225);
 
   const touchesSoFarCheck = (touchSide === side) ? teamTouches : 0;
   const ballOnMySide = (side === 'L' && ball.x < NET_X + 12) || (side === 'R' && ball.x > NET_X - 12);
-  // 只有當球「已經明顯在往自家飛、且距離過網很近」或「已過網」時，才視為進攻/接球回合；
+  // 只有當球「已經明顯在往自家飛、且距離過網很近」或「已過網」或「對手強力發球」時，視為進攻/接球回合；
   // 否則即使對方舉球帶有水平速度朝網飛來，只要對手還沒扣完，前排仍會堅守攔網、後排堅守防守。
   const fastCrossNet = (side === 'L' && ball.vx < -380 && ball.x < NET_X + 95) ||
                        (side === 'R' && ball.vx > 380 && ball.x > NET_X - 95);
   const ballComingToMe = ball.active && rallyPhase === 'playing' && (
     ballOnMySide ||
     touchesSoFarCheck > 0 ||
-    fastCrossNet
+    fastCrossNet ||
+    isOppPowerServeFlight
   );
 
-  // 2. 球在對方場上：前排高速貼網預判攔網（滿力起跳），後排守防守位
+  // 2. 球在對方場上：前排高速貼網預判攔網（發球時不攔網，改退防接發），後排守防守位
   if (!ballComingToMe || rallyPhase !== 'playing') {
     const oppAttacker = oppTeam.find(o => !o.onGround && Math.abs(o.x - NET_X) < 280 && ball.y < 430);
-    if (isFront && rallyPhase === 'playing') {
+    if (isFront && rallyPhase === 'playing' && !ball.isServeAceCandidate) {
       // 只要球不在自家場上，前排立刻全速貼到網前最有利的攔網位置
       const blockX = NET_X - dirToNet * 36;
       const bDiff = blockX - p.x;
@@ -3962,7 +4123,8 @@ function updateTeamAI(p, mate, oppTeam, dt) {
         }
       }
     } else if (Math.abs(homeX - p.x) > 18) {
-      move = homeX > p.x ? 0.62 : -0.62;
+      const retreatSpd = (isFront && isOppJumpServePrep) ? 0.95 : 0.62;
+      move = homeX > p.x ? retreatSpd : -retreatSpd;
     }
     updateEntity(p, move, dt);
     return;
@@ -4009,9 +4171,13 @@ function updateTeamAI(p, mate, oppTeam, dt) {
     const mateScore = mateDist + matePenalty;
 
     // 1. Touch 球兩個都積極救
-    // 2. 否則由優先分數較小者主接；若隊友是玩家且不在球附近，AI 也會補上
+    // 2. 若隊友是玩家且玩家正在球附近（或已經按接球/魚躍），AI 主動讓球避免搶接
     const mateIsPlayer = !mate.isAI;
-    const shouldTake = isTouchSave || myScore <= mateScore || (mateIsPlayer && mateDist > 165);
+    const playerClaimingBall =
+      mateIsPlayer &&
+      !isTouchSave &&
+      (mateDist < 155 || ((mate.state === 'receive' || mate.state === 'dive') && mateDist < 210));
+    const shouldTake = isTouchSave || (!playerClaimingBall && (myScore <= mateScore || (mateIsPlayer && mateDist > 165)));
 
     if (shouldTake) {
       const rushSpd = isTouchSave ? 1.0 : 0.96;
@@ -4210,7 +4376,8 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
   const isMatchPointR = scoreR >= WIN_SCORE - 1 && scoreR > scoreL;
   const mpText = (isMatchPointL || isMatchPointR) ? 'MATCH POINT 賽末點' : '';
 
-  const isAce = !isOut && !forceWinner && ball.isServeAceCandidate;
+  const winnerSide = playerWon ? 'L' : 'R';
+  const isAce = !forceWinner && ball.isServeAceCandidate && winnerSide === serverSide;
   const isNoTouch = !isOut && !forceWinner && !isAce && ball.noTouchSpike;
 
   if (isAce) {
@@ -4237,20 +4404,20 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
   }
 
   if (playerWon) {
-    if (isOut) {
+    if (isAce) {
+      spawnCallout(labelX, GROUND_Y - 58, 'SERVICE ACE!', '#ff922b', mpText || `發球得分・${ball.spikeKmh} km/h`);
+    } else if (isOut) {
       spawnCallout(labelX, GROUND_Y - 52, 'OUT! 對手出界', '#51cf66', mpText || '你得分');
-    } else if (isAce) {
-      spawnCallout(labelX, GROUND_Y - 58, 'SERVICE ACE!', '#ff922b', mpText || `發球直接得分・${ball.spikeKmh} km/h`);
     } else if (isNoTouch) {
       spawnCallout(labelX, GROUND_Y - 58, 'NO TOUCH!', '#ffe066', mpText || `無人碰球・${ball.spikeKmh} km/h`);
     } else {
       spawnCallout(labelX, GROUND_Y - 46, '得分!', '#ffe066', mpText || (ball.spikeKmh >= 95 ? `${ball.spikeKmh} km/h` : ''));
     }
   } else {
-    if (isOut) {
-      spawnCallout(labelX, GROUND_Y - 52, 'OUT! 出界', '#ff6b6b', mpText || '電腦得分');
-    } else if (isAce) {
+    if (isAce) {
       spawnCallout(labelX, GROUND_Y - 58, 'ACE!', '#ff6b6b', mpText || `對手發球得分・${ball.spikeKmh} km/h`);
+    } else if (isOut) {
+      spawnCallout(labelX, GROUND_Y - 52, 'OUT! 出界', '#ff6b6b', mpText || '電腦得分');
     } else if (isNoTouch) {
       spawnCallout(labelX, GROUND_Y - 58, 'NO TOUCH!', '#ff8787', mpText || `${ball.spikeKmh} km/h`);
     } else {
@@ -4261,6 +4428,7 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
 }
 
 function updateBall(dt) {
+  if (ball.touchCooldown > 0) ball.touchCooldown = Math.max(0, ball.touchCooldown - dt);
   ball.prevX = ball.x;
   ball.prevY = ball.y;
 
@@ -4309,8 +4477,9 @@ function updateBall(dt) {
     // 拋球階段(serve_toss)關閉上旋下壓並放輕重力，讓球保持旋轉但下落變慢、方便助跑
     const isToss = rallyPhase === 'serve_toss';
     const pastNet = (ball.lastHitBy === 'L' && ball.x > NET_X) || (ball.lastHitBy === 'R' && ball.x < NET_X);
-    const lateDropBonus = pastNet ? 1.48 : 0.85;
-    const magnusY = (!isToss && topspinAmount > 0) ? Math.min(2450, topspinAmount * 0.042 * lateDropBonus) : 0;
+    const lateDropBonus = pastNet ? 1.48 : 0.72;
+    const maxMagnus = pastNet ? 4200 : 1800;
+    const magnusY = (!isToss && topspinAmount > 0) ? Math.min(maxMagnus, topspinAmount * 0.042 * lateDropBonus) : 0;
 
     let floatAccY = 0;
     if (ball.isFloat && rallyPhase === 'playing') {
@@ -5427,6 +5596,7 @@ const cpuNameHud = document.getElementById('cpuNameHud');
 const previewCard = document.getElementById('previewCard');
 const previewNum = document.getElementById('previewNum');
 const previewRole = document.getElementById('previewRole');
+const previewPos = document.getElementById('previewPos');
 const previewName = document.getElementById('previewName');
 const previewTrait = document.getElementById('previewTrait');
 const previewSpeed = document.getElementById('previewSpeed');
@@ -5435,10 +5605,10 @@ const tierTabsEl = document.getElementById('tierTabs');
 const charGridEl = document.getElementById('charGrid');
 const startBtn = document.getElementById('startBtn');
 
-const TIER_ORDER = ['S+', 'S', 'A+', 'A'];
-let activeTier = 'ALL'; // 預設顯示全部（依 S+ → S → A+ → A 排序），點擊分頁可篩選
+const TIER_ORDER = ['S', 'A', 'B'];
+let activeTier = 'ALL'; // 預設顯示全部（依 S → A → B 排序），點擊分頁可篩選
 function getCharTier(c) {
-  return (c.role || '').split(' ')[0];
+  return c.tier || (c.role || '').split(' ')[0];
 }
 function getTierRank(tier) {
   const idx = TIER_ORDER.indexOf(tier);
@@ -5459,9 +5629,11 @@ const closeCharDetailBtn = document.getElementById('closeCharDetailBtn');
 const detailNum = document.getElementById('detailNum');
 const detailName = document.getElementById('detailName');
 const detailRole = document.getElementById('detailRole');
+const detailPos = document.getElementById('detailPos');
 const detailSub = document.getElementById('detailSub');
 const detailStatsGrid = document.getElementById('detailStatsGrid');
-const detailTrait = document.getElementById('detailTrait');
+const detailBio = document.getElementById('detailBio');
+const detailSkills = document.getElementById('detailSkills');
 
 function getCurrentPreviewCharCfg() {
   const stageIdxMap = {
@@ -5476,11 +5648,13 @@ function getCurrentPreviewCharCfg() {
 function openCharDetailModal() {
   const cfg = getCurrentPreviewCharCfg();
   const d = computeDerived(cfg.stats, cfg.heightCm, cfg.id === 'leon');
+  const tier = getCharTier(cfg);
   detailCard.style.borderLeftColor = cfg.accent;
   detailNum.textContent = `#${cfg.num}`;
   detailName.textContent = cfg.name;
-  detailRole.textContent = cfg.role;
-  detailRole.style.background = cfg.accent;
+  detailRole.textContent = `${tier} 級`;
+  detailRole.className = `preview-badge tier-${tier}`;
+  detailPos.textContent = cfg.pos || '';
   detailSub.textContent = `${cfg.heightCm} cm ／ ${cfg.weightKg} kg`;
 
   const estSpeed = estimateSpikeRangeKmh(cfg.stats, cfg.heightCm, cfg.id === 'leon');
@@ -5496,7 +5670,16 @@ function openCharDetailModal() {
     <div class="detail-stat-item"><span class="detail-stat-label">最大護盾值</span><span class="detail-stat-val" style="color:#51cf66;">${d.maxGuard}</span></div>
   `;
 
-  detailTrait.textContent = cfg.trait;
+  detailBio.textContent = cfg.bio || '';
+  detailSkills.innerHTML = (cfg.skills || []).map(sk => `
+    <div class="detail-skill-card" style="border-left-color:${cfg.accent};">
+      <div class="detail-skill-name">
+        <span>${sk.name}</span>
+        ${sk.tag ? `<span class="detail-skill-tag">${sk.tag}</span>` : ''}
+      </div>
+      <div class="detail-skill-desc">${sk.desc}</div>
+    </div>
+  `).join('');
   charDetailModal.classList.add('open');
 }
 
@@ -5592,13 +5775,20 @@ function updateSelectUI() {
   const st = stageMap[selectStage];
   const cfg = CHARACTERS[st.idx];
 
+  const tier = getCharTier(cfg);
   applyCharConfig(previewActor, cfg);
   previewNum.textContent = `#${cfg.num}`;
-  previewRole.textContent = cfg.role;
-  previewRole.style.background = cfg.accent;
+  previewRole.textContent = `${tier} 級`;
+  previewRole.className = `preview-badge tier-${tier}`;
+  previewPos.textContent = cfg.pos || '';
   previewCard.style.borderLeftColor = cfg.accent;
   previewName.textContent = cfg.name;
-  previewTrait.textContent = cfg.trait;
+  previewTrait.innerHTML = `
+    <div class="preview-bio">${cfg.bio || ''}</div>
+    <div class="preview-skill-list">
+      ${(cfg.skills || []).map(sk => `<span class="skill-chip"><span>${sk.name}</span></span>`).join('')}
+    </div>
+  `;
   previewSpeed.textContent = `預估重扣：~${estimateSpikeRangeKmh(cfg.stats, cfg.heightCm, cfg.id === 'leon')}`;
   renderStatBars(cfg.stats, false);
 
@@ -5698,7 +5888,7 @@ function buildCharGrid() {
     card.dataset.charIdx = i;
     card.innerHTML = `
       <div class="char-card-name"><span class="char-dot" style="background:${c.accent};"></span>${c.name}</div>
-      <div class="char-card-role">${tier}</div>
+      <div class="char-card-role">${tier}｜${c.pos || ''}</div>
     `;
     card.addEventListener('click', () => { unlockAudio(); selectCharacter(i); });
     charGridEl.appendChild(card);
@@ -6492,11 +6682,18 @@ function draw(dt) {
       const hScale = getHeightScale(p.heightCm);
       const tagY = p.y - (132 * hScale);
       const posTxt = p.rolePos === 'front' ? '前' : '後';
-      const label = p === player ? `你 ${posTxt}` : posTxt;
-      const boxW = p === player ? 42 : 24;
-      ctx.fillStyle = 'rgba(10, 16, 28, 0.72)';
+      const isLastTouch = rallyPhase === 'playing' && touchSide === p.side && lastTouchPlayer === p;
+      const baseLabel = p === player ? `你 ${posTxt}` : posTxt;
+      const label = isLastTouch ? `${baseLabel}·已碰` : baseLabel;
+      const boxW = Math.max(p === player ? 42 : 24, ctx.measureText(label).width + 12);
+      ctx.fillStyle = isLastTouch ? 'rgba(255, 224, 102, 0.24)' : 'rgba(10, 16, 28, 0.72)';
       ctx.fillRect(p.x - boxW / 2, tagY - 8, boxW, 16);
-      ctx.fillStyle = p === player ? '#ffe066' : (p.side === 'L' ? '#74c0fc' : '#ff8787');
+      if (isLastTouch) {
+        ctx.strokeStyle = '#ffe066';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.x - boxW / 2, tagY - 8, boxW, 16);
+      }
+      ctx.fillStyle = isLastTouch ? '#ffffff' : (p === player ? '#ffe066' : (p.side === 'L' ? '#74c0fc' : '#ff8787'));
       ctx.fillText(label, p.x, tagY);
     });
     ctx.restore();
