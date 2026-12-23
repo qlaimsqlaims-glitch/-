@@ -2191,6 +2191,7 @@ function createPlayer(x, side, cfg) {
     isBlocking: false,
     blockMode: 'neutral', // 'neutral' | 'soft' | 'hard'
     isBoomJump: false,
+    approachMomentum: 0,
     airDriftDist: 0,
     spikeAngleBias: 0,
     assistTargetX: null,
@@ -2579,6 +2580,7 @@ function resetRally(scorer, fullReset = false) {
     p.hasSpikedInAir = false;
     p.isBlocking = false;
     p.blockMode = 'neutral';
+    p.approachMomentum = 0;
     p.handTrail = [];
     p.ribbonInit = false;
     p.lastSetPeakY = GROUND_Y;
@@ -2828,16 +2830,21 @@ function triggerAction(p, act) {
 
   if (act === 'spike') {
     if (p.onGround) {
-      const moveRatio = Math.min(1, Math.abs(p.vx) / Math.max(120, p.derived.runSpeed));
+      const dirToNet = p.side === 'L' ? 1 : -1;
+      const forwardRatio = Math.min(1, Math.max(0, (p.vx * dirToNet) / Math.max(120, p.derived.runSpeed)));
+      const approachMom = Math.max(0, Math.min(1, p.approachMomentum || 0));
+      const approachBonus = approachMom * 0.20; // 最多增加 20% 跳躍力
+      const moveRatio = Math.max(forwardRatio, approachMom);
       const runDir = Math.sign(p.vx);
-      const isFullApproach = moveRatio >= 0.45;
+      const isFullApproach = approachMom >= 0.45;
       const canBoomJump =
         (p.stats.reachCm >= 355 && moveRatio >= 0.55) ||
         (p.derived.vertCm >= 85 && moveRatio >= 0.78);
 
-      // 攻擊步急煞：把水平助跑動能更強烈轉換成垂直起跳（最高 +18%，音爆再 +7%）
+      // 攻擊步急煞：將朝網助跑累積的水平動能轉換成垂直起跳力（最多 +20%，音爆再 +7%）
       p.vx = p.vx * (isFullApproach ? 0.56 : 0.78);
-      p.vy = p.derived.jumpVel * (1 + moveRatio * 0.18) * (canBoomJump ? 1.07 : 1.0);
+      p.vy = p.derived.jumpVel * (1 + approachBonus) * (canBoomJump ? 1.07 : 1.0);
+      p.approachMomentum = 0;
       p.onGround = false;
       p.state = 'jump';
       p.stateTimer = 0;
@@ -3010,6 +3017,27 @@ function updateEntity(p, moveVal, dt) {
 
   const targetRunBlend = p.state === 'run' ? Math.min(1, Math.abs(p.vx) / Math.max(120, d.runSpeed * 0.55)) : 0;
   p.runBlend += (targetRunBlend - p.runBlend) * (1 - Math.exp(-16 * dt));
+
+  // 地面朝網助跑動能累積（越久、越長、速度越快，轉換的跳躍力越高）
+  if (p.onGround) {
+    const forwardSpeed = p.vx * dirToNet;
+    if (forwardSpeed > 90 && !p.isBackpedal) {
+      // 實際移動速度越快，可累積的上限與速度越接近 1.0（滿額 +20%）
+      const speedCap = Math.min(1, Math.max(0, (forwardSpeed - 90) / 420));
+      const gain = (forwardSpeed / 520) * dt * 1.45;
+      if (p.approachMomentum < speedCap) {
+        p.approachMomentum = Math.min(speedCap, p.approachMomentum + gain);
+      } else {
+        p.approachMomentum = Math.max(speedCap, p.approachMomentum - dt * 0.8);
+      }
+    } else if (forwardSpeed < -40) {
+      // 遠離球網方向移動時，快速清空助跑動能
+      p.approachMomentum = Math.max(0, p.approachMomentum - dt * 4.5);
+    } else {
+      // 急煞停步時緩慢衰減，保留一小段急煞起跳的動能轉換窗口
+      p.approachMomentum = Math.max(0, p.approachMomentum - dt * 1.6);
+    }
+  }
 
   if (p.state !== 'spike' && p.handTrail.length > 0) p.handTrail.shift();
 
@@ -3271,6 +3299,7 @@ function checkBallHit(p) {
       ball.spikePower = powerRating;
       ball.noTouchSpike = ball.isSpike || isJumpServeHit;
       ball.isServeAceCandidate = isJumpServeHit;
+      ball.isNishidaServe = isJumpServeHit && p.id === 'nishida';
       ball.machDist = 0;
       ball.squash = 1.0; // 扣球瞬間將球狠狠拍扁在手上
       ball.squashAngle = Math.atan2(ball.vy, ball.vx);
@@ -3773,6 +3802,7 @@ function checkBallHit(p) {
   }
   // 4. 網前攔網判定（左搖桿向左：軟攔網 / 向右：硬攔網）
   else if (
+    p.isBlocking &&
     !p.onGround &&
     p.state === 'jump' &&
     !p.hasSpikedInAir &&
@@ -4514,16 +4544,29 @@ function updateBall(dt) {
       const isJumpServe = !isToss && ball.isServeAceCandidate && ball.isSpike;
 
       if (isJumpServe) {
-        // 跳發專屬：過網前維持平直，過網後平滑增強上旋下墜並微幅收斂水平速度
-        const t = Math.max(0, Math.min(1, (distPastNet + 60) / 340));
-        const smooth = t * t * (3 - 2 * t);
-        const lateDropBonus = 0.38 + smooth * 2.47; // 0.38 平滑升至 2.85
-        const maxMagnus = 1200 + smooth * 8000;     // 1200 平滑升至 9200
-        magnusY = topspinAmount > 0 ? Math.min(maxMagnus, topspinAmount * 0.068 * lateDropBonus) : 0;
-        if (smooth > 0) {
-          ball.vx *= Math.pow(1 - smooth * 0.22, subDt);
+        if (ball.isNishidaServe) {
+          // 西田沒智跳發專屬：過網前平直高速，過網後極致誇張的鬼旋急墜
+          const t = Math.max(0, Math.min(1, (distPastNet + 20) / 240));
+          const smooth = t * t * (3 - 2 * t);
+          const lateDropBonus = 0.35 + smooth * 4.85; // 0.35 平滑飆升至 5.20
+          const maxMagnus = 1200 + smooth * 14800;    // 1200 平滑飆升至 16000
+          magnusY = topspinAmount > 0 ? Math.min(maxMagnus, topspinAmount * 0.095 * lateDropBonus) : 0;
+          if (smooth > 0) {
+            ball.vx *= Math.pow(1 - smooth * 0.38, subDt);
+          }
+        } else {
+          // 跳發專屬：過網前維持平直，過網後平滑增強上旋下墜並微幅收斂水平速度
+          const t = Math.max(0, Math.min(1, (distPastNet + 60) / 340));
+          const smooth = t * t * (3 - 2 * t);
+          const lateDropBonus = 0.38 + smooth * 2.47; // 0.38 平滑升至 2.85
+          const maxMagnus = 1200 + smooth * 8000;     // 1200 平滑升至 9200
+          magnusY = topspinAmount > 0 ? Math.min(maxMagnus, topspinAmount * 0.068 * lateDropBonus) : 0;
+          if (smooth > 0) {
+            ball.vx *= Math.pow(1 - smooth * 0.22, subDt);
+          }
         }
-      } else {
+      }
+ else {
         // 在過網前 120px 到過網後 220px 之間，平滑從 0 過渡到 1
         const t = Math.max(0, Math.min(1, (distPastNet + 120) / 340));
         const smooth = t * t * (3 - 2 * t);
@@ -4583,17 +4626,27 @@ function updateBall(dt) {
     }
 
     if (ball.y + ball.r > NET_TOP_Y && Math.abs(ball.x - NET_X) < ball.r + netHalfW) {
-      netFlex = Math.sign(ball.vx || 1) * Math.min(28, Math.max(6, Math.abs(ball.vx) * 0.022));
+      netFlex = Math.sign(ball.vx || 1) * Math.min(36, Math.max(8, Math.abs(ball.vx) * 0.032));
       netFlexY = Math.max(NET_TOP_Y + 8, Math.min(GROUND_Y - 20, ball.y));
       sfx.net(NET_X);
-      if (ball.y < NET_TOP_Y + 14 && ball.vy > 0) {
+      ball.isSpike = false;
+      ball.isFloat = false;
+      ball.spikePower = Math.min(ball.spikePower, 25);
+
+      if (ball.y < NET_TOP_Y + 14) {
+        // 擦到網帶頂部：明顯洩力減速，不再高彈，容易翻過網急墜（滾網球）
         ball.y = NET_TOP_Y - ball.r;
-        ball.vy = -Math.max(220, ball.vy * 0.65);
-        ball.vx = Math.abs(ball.vx) < 75 ? (ball.lastHitBy === 'L' ? 115 : -115) : ball.vx * 0.76;
-        ball.spin *= 0.6;
+        ball.vy = ball.vy > 0 ? -Math.min(165, Math.max(55, ball.vy * 0.28)) : ball.vy * 0.35;
+        ball.vx = Math.abs(ball.vx) < 95 ? (ball.lastHitBy === 'L' ? 95 : -95) : ball.vx * 0.45;
+        ball.spin *= 0.35;
       } else {
-        ball.x = ball.x < NET_X ? NET_X - ball.r - netHalfW : NET_X + ball.r + netHalfW;
-        ball.vx = -ball.vx * 0.56; ball.spin *= -0.6;
+        // 打進柔軟網面：球網吸收大部分動能，只會微弱回彈並就近下墜（方便救網球）
+        const hitDir = ball.x < NET_X ? -1 : 1;
+        ball.x = NET_X + hitDir * (ball.r + netHalfW);
+        const reboundVx = Math.min(145, Math.max(35, Math.abs(ball.vx) * 0.18));
+        ball.vx = hitDir * reboundVx;
+        ball.vy = ball.vy * 0.32 + 45;
+        ball.spin *= -0.25;
       }
     }
 
@@ -4959,15 +5012,8 @@ function getTargetPoseAngles(p, opts = {}) {
       return blendPoses(backPullPose, upwardSwingPose, smoothstep(0.45, 1.0, prog));
     }
 
-    // 貼近球網且對方持球／球在對方半場時，自動切換為雙手高舉伸直的攔網動作
-    const isBlockingPose =
-      !opts.isPreview &&
-      rallyPhase === 'playing' &&
-      !p.hasSpikedInAir &&
-      ball.lastHitBy !== p.side &&
-      Math.abs(p.x - NET_X) < 115;
-
-    if (isBlockingPose || p.isBlocking) {
+    // 僅在主動攔網起跳時才切換為雙手高舉的攔網動作，扣球起跳靠近球網不強制切換
+    if (p.isBlocking) {
       if (p.blockMode === 'hard') {
         // 硬攔網：雙手大幅往前伸過網封蓋，手腕下壓
         return {
