@@ -891,6 +891,84 @@
     font-size: 11px; font-weight: 700;
     pointer-events: none;
   }
+
+  /* The Spike 風格關鍵球斜切橫幅 */
+  #spikeBanner {
+    position: fixed;
+    left: 0; right: 0; top: 38%;
+    z-index: 55;
+    pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px 24px;
+    background: linear-gradient(90deg, transparent 0%, rgba(8, 12, 22, 0.92) 18%, rgba(8, 12, 22, 0.92) 82%, transparent 100%);
+    border-top: 3px solid var(--banner-col, #ffe066);
+    border-bottom: 3px solid var(--banner-col, #ffe066);
+    opacity: 0;
+    transform: translateY(-50%) skewX(-12deg) translateX(-45px) scale(0.92);
+    transition: opacity 0.14s ease-out, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #spikeBanner.show {
+    opacity: 1;
+    transform: translateY(-50%) skewX(-12deg) translateX(0) scale(1);
+  }
+  .sb-title {
+    font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif;
+    font-size: clamp(32px, 5.5vw, 52px);
+    font-style: italic; letter-spacing: 3px; line-height: 1.05;
+    color: var(--banner-col, #ffe066);
+    -webkit-text-stroke: 2px #000;
+    paint-order: stroke fill;
+    text-shadow: 4px 4px 0 #000;
+  }
+  .sb-sub {
+    margin-top: 2px;
+    font-size: 12px; font-weight: 900; font-style: italic; letter-spacing: 1.5px;
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  }
+
+  /* 比賽結算面板（The Spike 斜切風格） */
+  #matchEndModal {
+    display: none; position: fixed; inset: 0; z-index: 92;
+    background: rgba(6, 10, 18, 0.84);
+    align-items: center; justify-content: center; padding: 16px;
+    touch-action: manipulation;
+  }
+  #matchEndModal.open { display: flex; }
+  .me-card {
+    width: 100%; max-width: 440px;
+    background: linear-gradient(145deg, #141f33 0%, #0d1524 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-left: 5px solid #ffe066;
+    border-radius: 12px; padding: 18px 22px; color: #fff;
+    text-align: center;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .me-card.defeat { border-left-color: #ff6b6b; }
+  .me-title {
+    font-family: 'Bangers', Impact, 'Arial Black', system-ui, sans-serif;
+    font-size: 44px; font-style: italic; letter-spacing: 3px; line-height: 1;
+    color: #ffe066;
+    -webkit-text-stroke: 2px #000;
+    paint-order: stroke fill;
+    text-shadow: 4px 4px 0 #000;
+  }
+  .me-card.defeat .me-title { color: #ff6b6b; }
+  .me-score {
+    font-size: 28px; font-weight: 900; font-style: italic; letter-spacing: 2px;
+    color: #ffffff;
+  }
+  .me-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px; padding: 10px 8px;
+  }
+  .me-stat-item { display: flex; flex-direction: column; gap: 2px; }
+  .me-stat-label { font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.62); }
+  .me-stat-val { font-size: 16px; font-weight: 900; color: #ffe066; font-variant-numeric: tabular-nums; }
+  .me-actions { display: flex; justify-content: center; gap: 12px; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -900,6 +978,38 @@
 <!-- 角色大招過場影片 -->
 <div id="ultVideoOverlay">
   <video id="ultVideo" src="maddog_ult.mp4" playsinline webkit-playsinline preload="auto"></video>
+</div>
+
+<!-- 關鍵得分斜切橫幅 -->
+<div id="spikeBanner">
+  <div class="sb-title" id="sbTitle">SERVICE ACE!</div>
+  <div class="sb-sub" id="sbSub"></div>
+</div>
+
+<!-- 比賽結算面板 -->
+<div id="matchEndModal">
+  <div class="me-card" id="meCard">
+    <div class="me-title" id="meTitle">VICTORY!</div>
+    <div class="me-score" id="meScore">15 : 10</div>
+    <div class="me-stats">
+      <div class="me-stat-item">
+        <span class="me-stat-label">最高球速</span>
+        <span class="me-stat-val" id="meBestKmh">0 km/h</span>
+      </div>
+      <div class="me-stat-item">
+        <span class="me-stat-label">我方 ACE</span>
+        <span class="me-stat-val" id="meAces">0</span>
+      </div>
+      <div class="me-stat-item">
+        <span class="me-stat-label">攔網封殺</span>
+        <span class="me-stat-val" id="meBlocks">0</span>
+      </div>
+    </div>
+    <div class="me-actions">
+      <button class="ts-btn secondary" id="endMenuBtn" type="button"><span>返回選角</span></button>
+      <button class="ts-btn primary" id="rematchBtn" type="button"><span>再戰一局 ›</span></button>
+    </div>
+  </div>
 </div>
 
 <!-- 豎屏阻擋提示 -->
@@ -1745,7 +1855,7 @@ function computeDerived(stats, heightCm = BASE_HEIGHT_CM, isLeon = false) {
   // 實際需要跳躍的垂直高度（一般最低 40cm，小胖最低允許至 18cm）
   const minVert = targetReachCm < 270 ? 18 : 40;
   const vertCm = Math.max(minVert, Math.min(140, targetReachCm - standingReachCm));
-  const vertPx = vertCm * PX_PER_CM;
+  const vertPx = vertCm * PX_PER_CM * 1.1; // 全體球員跳躍高度提升 10%
   // 依據 v0 = -sqrt(2 * g * h) 計算真實起跳初速，保留一點滯空手感
   const exactJumpVel = -Math.sqrt(2 * GRAVITY * vertPx);
   // 調低 hangFactor 並拉開差距：摸高越高，在頂點的「懸浮滯空感」越明顯
@@ -1881,6 +1991,8 @@ let selectStage = 'player'; // 'player' | 'playerMate' | 'cpu' | 'cpuMate'
 let scoreL = 0, scoreR = 0;
 let rallyCount = 0;
 let bestSpikeKmh = 0;
+let matchAcesL = 0;
+let matchBlocksL = 0;
 let hitstop = 0;
 let serveTimer = 0;
 let lastScorer = 'L';
@@ -1970,6 +2082,8 @@ function canStartBlock(p) {
   ) {
     return false;
   }
+  // 排球規則不可攔發球
+  if (ball.isServeAceCandidate) return false;
   // 若是對方送過來的探頭球，或非重扣球已越過球網進入我方半場，優先讓玩家直接起跳扣殺而非被迫攔網
   if (ball.isOverpass) return false;
   const ballAlreadyOnMySide = p.side === 'L' ? (ball.x < NET_X - 18) : (ball.x > NET_X + 18);
@@ -2001,6 +2115,22 @@ function spawnFloorMark(x, color, scaleMul = 1) {
 function spawnCallout(x, y, text, color = '#ffe066', sub = '') {
   const tilt = (Math.random() - 0.5) * 0.22; // 漫畫字隨機微傾斜 (-0.11 ~ +0.11 rad)
   callouts.push({ x, y, text, sub, color, tilt, life: 1.02, maxLife: 1.02 });
+}
+
+let spikeBannerTimer = null;
+function showSpikeBanner(title, sub = '', color = '#ffe066') {
+  const el = document.getElementById('spikeBanner');
+  const tEl = document.getElementById('sbTitle');
+  const sEl = document.getElementById('sbSub');
+  if (!el || !tEl || !sEl) return;
+  el.style.setProperty('--banner-col', color);
+  tEl.textContent = title;
+  sEl.textContent = sub;
+  el.classList.remove('show');
+  void el.offsetWidth; // 重新觸發滑入動畫
+  el.classList.add('show');
+  if (spikeBannerTimer) clearTimeout(spikeBannerTimer);
+  spikeBannerTimer = setTimeout(() => el.classList.remove('show'), 900);
 }
 function spawnDust(x, y, count = 4, dir = 0, scaleMul = 1) {
   for (let i = 0; i < count; i++) {
@@ -2190,7 +2320,7 @@ function endSpikeOrServeCharge() {
     blockCharge.active = false;
     blockCharge.time = 0;
     blockCharge.ratio = 0;
-    if (gameMode === 'play' && rallyPhase === 'playing' && player.onGround) {
+    if (gameMode === 'play' && canStartBlock(player)) {
       // 根據跳躍力(jumpVel)與蓄力比例決定起跳高度（最低 45%，最高 80%）
       const jumpMul = 0.45 + ratio * 0.35;
       player.vx = 0;
@@ -2403,6 +2533,9 @@ function resetTouchRule() {
   ball.noTouchSpike = false;
   ball.isServeAceCandidate = false;
   ball.isOverpass = false;
+  ball.isFattyDrop = false;
+  ball.isStuffBlock = false;
+  ball.blockerName = '';
   ball.trailStyle = 'default';
 }
 
@@ -2423,6 +2556,7 @@ function recordBallTouch(p, isBlock = false) {
     ball.touchCooldown = 0.25;
     ball.lastHitBy = p.side;
     ball.noTouchSpike = false;
+    ball.isStuffBlock = false;
     // 接發球第 1 擊若噴掉仍算發球 Ace；直到球回到發球方或接發方第 2 擊才解除
     if (p.side === serverSide) {
       ball.isServeAceCandidate = false;
@@ -2654,10 +2788,18 @@ function resetRally(scorer, fullReset = false) {
   blockCharge.time = 0;
   blockCharge.ratio = 0;
   cpuServeTimer = 0.72;
-  cpuServeMode = Math.random() < 0.7 ? 'jump' : 'float';
+  const aiServer = serverSide === 'L' ? teamL[0] : teamR[0];
+  const jumpServeChance =
+    aiServer.id === 'nishida' ? 0.95 :
+    (aiServer.id === 'leon' || aiServer.id === 'nikolov' || aiServer.id === 'mad_dog') ? 0.85 :
+    aiServer.id === 'kusumoto' ? 0.50 :
+    aiServer.id === 'fatty' ? 0.25 : 0.70;
+  cpuServeMode = Math.random() < jumpServeChance ? 'jump' : 'float';
   rallyCount = 0;
   if (fullReset) {
     bestSpikeKmh = 0;
+    matchAcesL = 0;
+    matchBlocksL = 0;
     spikePointHudEl.textContent = '擊球點：-- cm';
     updateLastSpikeHud('', '', 0);
   }
@@ -2804,8 +2946,9 @@ function tossBallForServe(p, chargeRatio = 0.35) {
 // 飄浮發球：依發球點到對方場內目標距離動態計算，避免端線外輕發直接出界或下網
 function executeFloatServe(p) {
   const dirToNet = p.side === 'L' ? 1 : -1;
-  const sx = p.x + dirToNet * 28;
-  const sy = p.y - 88;
+  const isTossed = rallyPhase === 'serve_toss';
+  const sx = isTossed ? ball.x : (p.x + dirToNet * 28);
+  const sy = isTossed ? ball.y : (p.y - 88);
   const targetX = dirToNet > 0
     ? (NET_X + 270 + Math.random() * 140)
     : (NET_X - 270 - Math.random() * 140);
@@ -3679,7 +3822,48 @@ function checkBallHit(p) {
         updateSubStatsUI();
       }
 
-      if (isJumpServeHit) {
+      // AI 技能結算後最終界內校準（避免觸發 PERFECT 或角色技能增傷後直接轟出底線）
+      if (p.isAI && !ball.isFattyDrop) {
+        const safeMargin = isJumpServeHit ? 52 : 38;
+        const simLandingX = (vx0, vy0, sp0) => {
+          let sx = ball.x, sy = ball.y, vx = vx0, vy = vy0, sp = sp0;
+          const step = 0.012;
+          for (let i = 0; i < 240; i++) {
+            const topspin = vx * sp;
+            const distPastNet = (sx - NET_X) * dirToNet;
+            const t = Math.max(0, Math.min(1, (distPastNet + 100) / 320));
+            const smooth = t * t * (3 - 2 * t);
+            const lateDrop = 0.20 + smooth * (isJumpServeHit ? 1.65 : 1.35);
+            const magnusY = topspin > 0 ? topspin * 0.020 * lateDrop : 0;
+            vx *= Math.pow(0.96, step);
+            vy += (BALL_GRAVITY + magnusY) * step;
+            sx += vx * step;
+            sy += vy * step;
+            sp *= Math.pow(0.91, step);
+            if (sy + ball.r >= GROUND_Y) return sx;
+          }
+          return sx;
+        };
+
+        let curSpd = Math.hypot(ball.vx, ball.vy);
+        let curDeg = (Math.atan2(ball.vy, Math.abs(ball.vx)) * 180) / Math.PI;
+        let curSpin = Math.abs(ball.spin);
+        for (let k = 0; k < 12; k++) {
+          const lx = simLandingX(ball.vx, ball.vy, ball.spin);
+          const isOut = dirToNet > 0 ? (lx > COURT_RIGHT - safeMargin) : (lx < COURT_LEFT + safeMargin);
+          if (!isOut) break;
+          curDeg = Math.min(isJumpServeHit ? 26 : 68, curDeg + 2.6);
+          curSpin = Math.min(165, curSpin * 1.08);
+          curSpd = Math.max(720, curSpd * 0.93);
+          const fixSol = solveNetSafeAngle(ball.x, ball.y, curDeg, curSpd, curSpin, dirToNet, speedMul);
+          ball.vx = fixSol.vx;
+          ball.vy = fixSol.vy;
+          ball.spin = fixSol.sp;
+        }
+        ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * (isJumpServeHit ? SERVE_KMH_FACTOR : KMH_FACTOR));
+        if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
+        updateSubStatsUI();
+      } else if (isJumpServeHit) {
         ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * SERVE_KMH_FACTOR);
         if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
         updateSubStatsUI();
@@ -3852,7 +4036,11 @@ function checkBallHit(p) {
 
         const setTargetX = dirToNet > 0 ? (NET_X - netOffset) : (NET_X + netOffset);
         const setDx = setTargetX - ball.x;
-        ball.vx = Math.max(-520, Math.min(520, setDx * setVxMul));
+        const targetHitY = settingForFatty ? (GROUND_Y - 140) : (GROUND_Y - 220);
+        const dySet = targetHitY - ball.y;
+        const discSet = setVy * setVy + 2 * BALL_GRAVITY * dySet;
+        const flightT = discSet > 0 ? Math.max(0.75, (-setVy + Math.sqrt(discSet)) / BALL_GRAVITY) : 1.35;
+        ball.vx = Math.max(-520, Math.min(520, (setDx / flightT) * 1.03));
         ball.vy = setVy;
         ball.spin = 0;
         spawnCallout(
@@ -3890,6 +4078,7 @@ function checkBallHit(p) {
       }
       ball.lastHitBy = p.side;
       ball.isSpike = false; ball.isFloat = false;
+      ball.isTouchBall = false; ball.isFattyDrop = false;
       ball.spikePower = 0; ball.spikeKmh = 0;
       p.lastSetPeakY = ball.y;
       rallyCount++; updateSubStatsUI();
@@ -3947,6 +4136,7 @@ function checkBallHit(p) {
       ball.vx = dirToNet * (140 + outBonus);
       ball.vy = -875; ball.spin = 0;
       ball.lastHitBy = p.side; ball.isSpike = false; ball.isFloat = false;
+      ball.isTouchBall = false; ball.isOverpass = false; ball.isFattyDrop = false;
       ball.spikePower = 0; ball.spikeKmh = 0;
       rallyCount++; updateSubStatsUI();
       hitstop = 0.036;
@@ -3956,7 +4146,7 @@ function checkBallHit(p) {
     }
   }
   // 1.5 主動吊球 (Feint) 判定
-  else if (p.state === 'feint' && p.stateTimer > 0.03) {
+  else if (p.state === 'feint' && p.stateTimer > 0.03 && (ballOnOwnSideForHit || !ballInLowNetZone)) {
     const ctxHit = evaluateSpikeContext(p);
     const seg = distToSegment(ctxHit.hx, ctxHit.hy, ball.prevX, ball.prevY, ball.x, ball.y);
     if (ctxHit.inRange || seg.dist < 92) {
@@ -3971,6 +4161,9 @@ function checkBallHit(p) {
       ball.lastHitBy = p.side;
       ball.isSpike = false;
       ball.isFloat = false;
+      ball.isTouchBall = false;
+      ball.isOverpass = false;
+      ball.isFattyDrop = false;
       ball.spikePower = 20;
       ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
       rallyCount++; updateSubStatsUI();
@@ -4009,32 +4202,33 @@ function checkBallHit(p) {
       const attacker = prevAttacker || (prevLastHitBy === 'L' ? player : cpu);
       const atkDiff = attacker.stats.atk - p.stats.atk; // 雙方攻擊力差距
 
-      // 指尖擦邊判定（僅限硬攔網與中性/直上直下攔網，且來球為扣球）
+      // 指尖擦邊判定：僅在球真正擦過最頂端指尖外緣時觸發，避免球剛進手掌範圍就被判 Touch
       const isFingertipTouch =
         ball.isSpike &&
         (mode === 'hard' || mode === 'neutral') &&
-        seg.cy <= by - 16 &&
-        seg.dist >= 24;
+        seg.cy <= by - 44 &&
+        seg.dist >= 44;
 
       if (isFingertipTouch) {
-        // TOUCH：球高速往攔網者身後高遠處或側邊亂噴，並標記為 Touch 球讓隊友積極救球
-        const spraySpeed = Math.max(560, incomingKmh * 6.2 + 160);
-        const angleUp = -(24 + Math.random() * 30) * (Math.PI / 180);
-        ball.vx = -dirToNet * Math.cos(angleUp) * spraySpeed * (0.85 + Math.random() * 0.25);
-        ball.vy = Math.sin(angleUp) * spraySpeed * (0.92 + Math.random() * 0.25);
-        ball.spin = -dirToNet * (36 + Math.random() * 28);
+        // TOUCH：擦指尖高遠飛向後場／場外區（帶後旋不急墜），且不視為重扣破防
+        const spraySpeed = Math.max(820, incomingKmh * 8.4 + 260);
+        const angleUp = -(38 + Math.random() * 24) * (Math.PI / 180);
+        ball.vx = -dirToNet * Math.cos(angleUp) * spraySpeed * (0.88 + Math.random() * 0.24);
+        ball.vy = Math.sin(angleUp) * spraySpeed * (0.94 + Math.random() * 0.22);
+        ball.spin = dirToNet * (24 + Math.random() * 22); // 後旋，讓球自然高遠飄飛
         ball.lastHitBy = p.side;
         ball.isTouchBall = true;
-        ball.isSpike = true;
+        ball.isSpike = false;
         ball.isFloat = false;
-        ball.spikePower = Math.max(38, ball.spikePower * 0.72);
+        ball.spikePower = 0;
         ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
         rallyCount++; updateSubStatsUI();
         hitstop = 0.048;
         spawnHitRing(seg.cx, seg.cy, '#ffd43b', true);
-        spawnCallout(p.x, p.y - 128, 'TOUCH', '#ffd43b', '擦指尖亂噴!');
-        sfx.spike(Math.max(88, ball.spikeKmh), false, seg.cx, false);
-      } else if (mode === 'soft') {
+        spawnCallout(p.x, p.y - 128, 'TOUCH', '#ffd43b', '擦指尖高飛!');
+        sfx.receive(Math.max(80, incomingKmh), seg.cx);
+      }
+ else if (mode === 'soft') {
         // 軟攔網（搖桿向左）：依來球速度 (incomingKmh) 動態決定噴飛距離與高度
         const speedFactor = Math.max(0.32, Math.min(1.38, incomingKmh / 95));
         const backToOpp = Math.random() < 0.38;
@@ -4104,6 +4298,9 @@ function checkBallHit(p) {
           addShake(14, 0.11);
           spawnHitRing(seg.cx, seg.cy, '#ff922b', true);
           spawnSpeedFlash(seg.cx, seg.cy, '#ffe066', 1.35);
+          if (p.side === 'L') matchBlocksL++;
+          ball.isStuffBlock = true;
+          ball.blockerName = p.name;
           spawnCallout(p.x, p.y - 128, 'STUFF BLOCK!', '#ffe066', '硬攔封死!');
           sfx.spike(Math.max(108, incomingKmh), true, seg.cx, false);
         }
@@ -4130,6 +4327,7 @@ function checkBallHit(p) {
           ball.spikePower = 52;
           ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * KMH_FACTOR);
           rallyCount++; updateSubStatsUI();
+          if (p.side === 'L') matchBlocksL++;
           spawnCallout(p.x, p.y - 124, 'SHUT OUT!', '#74c0fc', '攔網封殺');
           sfx.receive(Math.max(92, incomingKmh), seg.cx);
         }
@@ -4272,7 +4470,7 @@ function updateTeamAI(p, mate, oppTeam, dt) {
     } else if (p.state === 'jump' && !p.hasSpikedInAir) {
       const ctxHit = evaluateSpikeContext(p);
       const airDiff = (ball.x - (p.x + dirToNet * 20)) * dirToNet;
-      if (Math.abs(airDiff) > 8) move = airDiff > 0 ? dirToNet * 0.9 : -dirToNet * 0.5;
+      if (Math.abs(airDiff) > 6) move = airDiff > 0 ? dirToNet * 1.0 : -dirToNet * 0.78;
 
       // 預判 0.085 秒後球與手掌的相對位置，補償真實揮臂前搖
       const leadT = 0.085;
@@ -4284,12 +4482,12 @@ function updateTeamAI(p, mate, oppTeam, dt) {
       const predDy = predBY - predHY;
       const predDist = Math.hypot(predDx * 0.85, predDy);
 
-      const nearApex = isFatty ? true : (p.vy >= -320);
+      const nearApex = isFatty ? true : (p.vy >= -360);
       const needFullBow = p.id === 'mad_dog' && !p.hasPlayedUlt;
       // 只有預判球還在手掌上方一段距離時才多等滿弓，避免為了等滿弓漏球
       const canWaitBow = needFullBow && (p.airTime || 0) < 0.50 && predDy < -34 && ball.vy < 120;
-      const apexHit = nearApex && !canWaitBow && predDist < (isFatty ? 75 : 54) && predDx > -38 && predDx < 56 && Math.abs(predDy) < 42;
-      const lateSaveHit = (p.vy > 80 || predDy >= 8 || ball.y > GROUND_Y - 155) && Math.min(ctxHit.dist, predDist) < 68;
+      const apexHit = nearApex && !canWaitBow && predDist < (isFatty ? 82 : 68) && predDx > -46 && predDx < 66 && Math.abs(predDy) < 52;
+      const lateSaveHit = (p.vy > 45 || predDy >= 4 || ball.y > GROUND_Y - 165) && Math.min(ctxHit.dist, predDist) < 86;
 
       if (apexHit || lateSaveHit) {
         triggerAction(p, 'spike');
@@ -4324,7 +4522,7 @@ function updateTeamAI(p, mate, oppTeam, dt) {
                        (side === 'R' && ball.vx > 380 && ball.x > NET_X - 95);
   const ballComingToMe = ball.active && rallyPhase === 'playing' && (
     ballOnMySide ||
-    touchesSoFarCheck > 0 ||
+    (touchesSoFarCheck > 0 && !ball.isOverpass) ||
     fastCrossNet ||
     isOppPowerServeFlight
   );
@@ -4459,11 +4657,11 @@ function updateTeamAI(p, mate, oppTeam, dt) {
     const diff = setTargetX - p.x;
     if (Math.abs(diff) > 10) move = diff > 0 ? 1.0 : -1.0;
 
-    if (p.onGround && ball.vy > -140 && ball.y >= GROUND_Y - 190 && ball.y <= GROUND_Y - 8) {
+    if (p.onGround && ball.vy > 0 && ball.y >= GROUND_Y - 125 && ball.y <= GROUND_Y - 8) {
       const distToBall = Math.abs(ball.x - p.x);
-      if (distToBall < 105) {
+      if (distToBall < 98) {
         triggerAction(p, 'receive');
-      } else if (distToBall < 210 && ball.y > GROUND_Y - 95) {
+      } else if (distToBall < 215 && ball.y > GROUND_Y - 92) {
         p.facing = ball.x > p.x ? 1 : -1;
         triggerAction(p, 'dive');
       }
@@ -4586,11 +4784,17 @@ function updateTeamAI(p, mate, oppTeam, dt) {
 
       const needFullBow = p.id === 'mad_dog' && !p.hasPlayedUlt;
       const canWaitBow = needFullBow && (p.airTime || 0) < 0.50 && predDy < -32 && ball.vy < 120;
-      const inPredRange = predDist < (isFatty ? 76 : 56) && predDx > -40 && predDx < 58 && Math.abs(predDy) < 44;
-      const normalHit = inPredRange && !canWaitBow && (isFatty || predBY <= NET_TOP_Y + 58);
-      const emergencyHit = (predDy >= 8 || ball.y > p.y - 92) && Math.min(ctxHit.dist, predDist) < 72;
+      const inPredRange = predDist < (isFatty ? 82 : 68) && predDx > -46 && predDx < 66 && Math.abs(predDy) < 52;
+      const normalHit = inPredRange && !canWaitBow && (isFatty || predBY <= NET_TOP_Y + 72);
+      const emergencyHit = (predDy >= 4 || ball.y > p.y - 102) && Math.min(ctxHit.dist, predDist) < 88;
       if (normalHit || emergencyHit) {
-        triggerAction(p, 'spike');
+        const oppBlocking = oppTeam.some(o => !o.onGround && Math.abs(o.x - NET_X) < 130 && o.y < GROUND_Y - 30);
+        const feintChance =
+          p.id === 'kusumoto' ? (oppBlocking ? 0.38 : 0.14) :
+          p.id === 'fatty' ? (oppBlocking ? 0.25 : 0.10) :
+          p.id === 'nikolov' ? (oppBlocking ? 0.12 : 0.04) : 0;
+        const shouldFeint = normalHit && !emergencyHit && Math.abs(p.x - NET_X) < 230 && Math.random() < feintChance;
+        triggerAction(p, shouldFeint ? 'receive' : 'spike');
       }
     }
     updateEntity(p, move, dt);
@@ -4647,6 +4851,10 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
     });
   }
 
+  if (playerWon && !forceWinner && ball.isServeAceCandidate && serverSide === 'L') {
+    matchAcesL++;
+  }
+
   // 檢查是否分出勝負（搶 15 分，需領先至少 2 分）
   if ((scoreL >= WIN_SCORE || scoreR >= WIN_SCORE) && Math.abs(scoreL - scoreR) >= 2) {
     matchOver = true;
@@ -4659,8 +4867,9 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
       GROUND_Y - 140,
       win ? 'VICTORY! 獲勝!' : 'DEFEAT 惜敗',
       win ? '#ffe066' : '#ff6b6b',
-      `${scoreL} : ${scoreR}｜請點上方「重賽」`
+      `${scoreL} : ${scoreR}`
     );
+    openMatchEndModal(win);
     updateActionButtons();
     return;
   }
@@ -4671,7 +4880,8 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
 
   const winnerSide = playerWon ? 'L' : 'R';
   const isAce = !forceWinner && ball.isServeAceCandidate && winnerSide === serverSide;
-  const isNoTouch = !isOut && !forceWinner && !isAce && ball.noTouchSpike;
+  const isStuffBlockScore = !isOut && !forceWinner && ball.isStuffBlock && winnerSide === ball.lastHitBy;
+  const isNoTouch = !isOut && !forceWinner && !isAce && !isStuffBlockScore && ball.noTouchSpike;
 
   if (isAce) {
     const receiverSide = playerWon ? 'R' : 'L';
@@ -4688,12 +4898,19 @@ function finishRallyPoint(isOut, isHardBounce = false, forceWinner = null, fault
     pendingAceBonus = false;
   }
 
-  if (isAce || isNoTouch) {
+  if (isAce || isNoTouch || isStuffBlockScore) {
     crowdCheer = Math.max(crowdCheer, 1.65);
     impactFlash = Math.max(impactFlash, 0.28);
     impactFlashColor = '#fff3bf';
     addShake(11, 0.06);
     sfx.cheer(true);
+    if (isAce) {
+      showSpikeBanner('SERVICE ACE!', `${ball.spikeKmh} km/h`, playerWon ? '#ff922b' : '#ff6b6b');
+    } else if (isStuffBlockScore) {
+      showSpikeBanner('STUFF BLOCK!', `${ball.blockerName || ''} 攔網封殺`, playerWon ? '#ffe066' : '#ff6b6b');
+    } else if (isNoTouch) {
+      showSpikeBanner('NO TOUCH!', `${ball.spikeKmh} km/h`, playerWon ? '#ffe066' : '#ff8787');
+    }
   }
 
   if (playerWon) {
@@ -5498,7 +5715,7 @@ function getTargetPoseAngles(p, opts = {}) {
           torso: -2.02, spineBend: 17.5,
           lThigh: 1.50, lShin: 3.18, rThigh: 1.64, rShin: 3.06,
           lUArm: 0.46, lFArm: 0.10, lWrist: -0.45,
-          rUArm: -2.58, rFArm: -1.85, rWrist: 1.05
+          rUArm: 2.48, rFArm: -1.85, rWrist: 1.05
         }
       : isNishida
       ? {
@@ -6109,7 +6326,7 @@ function renderStatBars(stats, isCustom = false) {
     { key: 'atk', label: 'ATK 攻擊', val: stats.atk, color: '#ff6b6b' },
     { key: 'def', label: 'DEF 防守', val: stats.def, color: '#51cf66' },
     { key: 'spd', label: 'SPD 速度', val: stats.spd, color: '#339af0' },
-    { key: 'reachCm', label: 'REACH 摸高', val: stats.reachCm || 335, color: '#ffd43b', min: 270, max: 400, unit: ' cm' },
+    { key: 'reachCm', label: 'REACH 摸高', val: stats.reachCm || 335, color: '#ffd43b', min: 220, max: 400, unit: ' cm' },
     { key: 'spn', label: 'SPN 旋轉', val: stats.spn || 140, color: '#da77f2' }
   ];
   const heightRow = `
@@ -6552,8 +6769,47 @@ if (bgmBtn) {
   });
 }
 
+const matchEndModal = document.getElementById('matchEndModal');
+const meCard = document.getElementById('meCard');
+const meTitle = document.getElementById('meTitle');
+const meScore = document.getElementById('meScore');
+const meBestKmh = document.getElementById('meBestKmh');
+const meAces = document.getElementById('meAces');
+const meBlocks = document.getElementById('meBlocks');
+const rematchBtn = document.getElementById('rematchBtn');
+const endMenuBtn = document.getElementById('endMenuBtn');
+
+function openMatchEndModal(win) {
+  if (!matchEndModal) return;
+  meCard.classList.toggle('defeat', !win);
+  meTitle.textContent = win ? 'VICTORY!' : 'DEFEAT';
+  meScore.textContent = `${scoreL} : ${scoreR}`;
+  meBestKmh.textContent = `${bestSpikeKmh} km/h`;
+  meAces.textContent = `${matchAcesL}`;
+  meBlocks.textContent = `${matchBlocksL}`;
+  matchEndModal.classList.add('open');
+}
+
+function closeMatchEndModal() {
+  if (matchEndModal) matchEndModal.classList.remove('open');
+}
+
+if (rematchBtn) {
+  rematchBtn.addEventListener('click', () => {
+    closeMatchEndModal();
+    resetBtn.click();
+  });
+}
+if (endMenuBtn) {
+  endMenuBtn.addEventListener('click', () => {
+    closeMatchEndModal();
+    menuBtn.click();
+  });
+}
+
 resetBtn.addEventListener('click', () => {
   unlockAudio();
+  closeMatchEndModal();
   scoreL = 0; scoreR = 0;
   scoreLEl.textContent = '0'; scoreREl.textContent = '0';
   resetRally('L', true);
@@ -6617,6 +6873,12 @@ menuBtn.addEventListener('click', () => {
   stopBgm();
   selectStage = 'player';
   serveCharge.active = false;
+  blockCharge.active = false;
+  blockCharge.time = 0;
+  blockCharge.ratio = 0;
+  leonCloseup.active = false;
+  leonCloseup.timer = 0;
+  closeMatchEndModal();
   uiEl.classList.add('hidden');
   startScreen.classList.remove('hidden');
   resetSlider();
@@ -7075,6 +7337,50 @@ function draw(dt) {
     ctx.restore();
   }
   drawStickman(ctx, playerMate, dt);
+
+  // 玩家腳下助跑動能條 ＆ Boom Jump 就緒提示
+  if (gameMode === 'play' && player.onGround && player.approachMomentum > 0.08) {
+    const mom = Math.min(1, player.approachMomentum);
+    const boomReady =
+      (player.stats.reachCm >= 355 && mom >= 0.55) ||
+      (player.derived.vertCm >= 85 && mom >= 0.78);
+    const barW = 58, barH = 5;
+    const bx = player.x - barW * 0.5;
+    const by = GROUND_Y + 13;
+
+    ctx.save();
+    if (boomReady) {
+      // Boom Jump 就緒地面脈衝光環
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.022);
+      ctx.strokeStyle = `rgba(255, 224, 102, ${0.45 + pulse * 0.45})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(player.x, GROUND_Y + 4, 24 + pulse * 6, 7 + pulse * 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.translate(bx, by);
+    ctx.transform(1, 0, -0.22, 1, 0, 0); // The Spike 斜切角
+    ctx.fillStyle = 'rgba(10, 16, 28, 0.78)';
+    ctx.fillRect(0, 0, barW, barH);
+    ctx.fillStyle = boomReady ? '#ffffff' : '#ffe066';
+    ctx.fillRect(1, 1, (barW - 2) * mom, barH - 2);
+    ctx.strokeStyle = boomReady ? '#ffe066' : 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0, 0, barW, barH);
+    ctx.restore();
+
+    if (boomReady) {
+      ctx.save();
+      ctx.font = 'italic 900 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0a0d14';
+      ctx.fillText('BOOM READY', player.x + 1, by + 16);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText('BOOM READY', player.x, by + 15);
+      ctx.restore();
+    }
+  }
+
   drawStickman(ctx, player, dt);
   drawStickman(ctx, cpuMate, dt);
   drawStickman(ctx, cpu, dt);
@@ -7368,7 +7674,7 @@ function loop(now) {
         serveCharge.time = Math.min(serveCharge.maxTime, serveCharge.time + dt);
         serveCharge.ratio = serveCharge.time / serveCharge.maxTime;
       }
-      if (blockCharge.active && rallyPhase === 'playing' && player.onGround) {
+      if (blockCharge.active && canStartBlock(player)) {
         blockCharge.time = Math.min(blockCharge.maxTime, blockCharge.time + dt);
         blockCharge.ratio = blockCharge.time / blockCharge.maxTime;
       } else if (blockCharge.active) {
