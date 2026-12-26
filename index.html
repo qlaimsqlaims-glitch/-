@@ -1270,14 +1270,14 @@ let sfxEnabled = true;
 
 const customBuffers = { spike: null, receive: null, bounce: null, point: null };
 
-// 場地尺寸：加大球場（半場 9m = 660px，左右各 6m 場外區 = 440px）
+// 場地尺寸：再加長球場（半場 9m = 780px，左右各 6m 場外區 = 480px）
 const W = 1360;
 const H = 650;
 const GROUND_Y = 552;
 const NET_X = W / 2;            // 680
-const COURT_HALF_W = 660;       // 9 米半場（加大）
-const ATTACK_LINE_DIST = 220;   // 3 米攻擊線（依比例拉寬）
-const OUT_ZONE_W = 440;         // 6 米場外區（發球／救球）
+const COURT_HALF_W = 780;       // 9 米半場（再加長）
+const ATTACK_LINE_DIST = 260;   // 3 米攻擊線（依 1/3 比例拉寬）
+const OUT_ZONE_W = 480;         // 6 米場外區（發球／救球）
 const COURT_LEFT = NET_X - COURT_HALF_W;   // 20 (左端線)
 const COURT_RIGHT = NET_X + COURT_HALF_W;  // 1340 (右端線)
 const WORLD_LEFT = COURT_LEFT - OUT_ZONE_W;   // -420
@@ -1842,6 +1842,80 @@ const CHARACTERS = [
     noGear: true,           // 俐落職業選手造型
     kneePadColor: '#ffffff', // 白色護膝
     stats: { atk: 178, def: 235, spd: 225, reachCm: 358, spn: 105 }
+  },
+  {
+    id: 'hinata',
+    num: '10',
+    name: '小太陽',
+    tier: 'A',
+    pos: '攔中',
+    role: 'A 攔中',
+    heightCm: 164,
+    weightKg: 52,
+    bio: '身材矮小卻擁有驚人彈跳力與全場最快移動速度的攔中，總是用永不熄滅的氣勢在空中綻放光芒。',
+    skills: [
+      { name: '「咚！」音爆飛躍', tag: '被動', desc: '助跑動能累積加快，更容易觸發音爆起跳，且空中橫移扣球的增傷倍率更高。' },
+      { name: '怪人快攻', tag: '進攻', desc: '3 米線內起跳扣球時揮臂加速且球路更貼網急墜，配合低球快攻額外增傷。' },
+      { name: '極速補防', tag: '防守', desc: '魚躍救球速度更快、落地起身硬直縮短，能迅速重回進攻節奏。' }
+    ],
+    color: '#f7d7c4',         // 明亮膚色
+    backColor: '#c9a38c',     // 後側陰影膚色
+    shortsColor: '#141418',   // 黑色短褲
+    accent: '#18181f',        // 黑色球衣
+    numColor: '#ff7b00',      // 亮橘色背號
+    spikyHairColor: '#ff7b00',// 亮橘色刺蝟頭
+    noGear: true,
+    kneePadColor: '#141418',  // 黑色護膝
+    stats: { atk: 176, def: 148, spd: 235, reachCm: 353, spn: 115 }
+  },
+  {
+    id: 'oikawa',
+    num: '1',
+    name: '大王',
+    tier: 'A',
+    pos: '舉球員',
+    role: 'A 舉球員',
+    heightCm: 184,
+    weightKg: 72,
+    bio: '擁有頂級球商與破壞力十足的殺人跳發，無論隊友是誰都能將對方的潛能引出到 100% 的天才舉球員。',
+    skills: [
+      { name: '殺人跳發', tag: '發球', desc: '跳發時大幅強化球速、旋轉力與破防威力，過網後急墜更具壓迫感。' },
+      { name: '100% 潛能引出', tag: '舉球', desc: '舉出的第 2 擊球附帶金色完美光環，隊友扣打時放寬 PERFECT 判定並獲得 +15% 球速與破防加成。' },
+      { name: '二次進攻', tag: '進攻', desc: '網前處理貼網高球時，有機會直接輕吊或快扣偷襲對手空檔。' }
+    ],
+    color: '#f5d2be',         // 膚色
+    backColor: '#c9a48e',     // 後側陰影膚色
+    shortsColor: '#12b886',   // 青綠色短褲
+    accent: '#ffffff',        // 白色球衣
+    numColor: '#0ca678',      // 青綠色背號
+    spikyHairColor: '#4e342e',// 深棕色短髮
+    noGear: true,
+    kneePadColor: '#ffffff',  // 白色護膝
+    stats: { atk: 185, def: 178, spd: 175, reachCm: 340, spn: 148 }
+  },
+  {
+    id: 'brute',
+    num: '99',
+    name: '暴徒',
+    tier: 'S',
+    pos: '攔中',
+    role: 'S 攔中',
+    heightCm: 205,
+    weightKg: 98,
+    bio: '世界級攔中，擁有非常強大的火力與網前壓制力，以極快的球速與接近垂直釘地板的扣球線路聞名。',
+    skills: [
+      { name: '垂直釘地', tag: '進攻', desc: '網前高點扣球更容易觸發接近垂直釘地板的線路，大幅強化球速、下壓角度與破防威力。' },
+      { name: '絕對威壓', tag: '攔網', desc: '網前攔網額外增加高度與前伸距離，硬攔網極難被打穿，封殺時以極快球速垂直砸地。' }
+    ],
+    color: '#e8c3a9',         // 小麥膚色
+    backColor: '#bc967c',     // 後側陰影膚色
+    shortsColor: '#5c0f14',   // 暗紅短褲
+    accent: '#121318',        // 黑色球衣
+    numColor: '#ff3b3b',      // 鮮紅背號
+    spikyHairColor: '#121318',// 黑色刺蝟頭
+    noGear: true,
+    kneePadColor: '#121318',  // 黑色護膝
+    stats: { atk: 224, def: 135, spd: 160, reachCm: 382, spn: 128 }
   }
 ];
 
@@ -2039,6 +2113,16 @@ function playUltCutscene(src = 'maddog_ult.mp4') {
   if (!ultVideo || !ultVideoOverlay || isCutscenePlaying) return;
   isCutscenePlaying = true;
   stopBgm();
+  resetSlider();
+  input.leftKey = false;
+  input.rightKey = false;
+  serveCharge.active = false;
+  serveCharge.time = 0;
+  serveCharge.ratio = 0;
+  blockCharge.active = false;
+  blockCharge.time = 0;
+  blockCharge.ratio = 0;
+  btnSpikeEl.classList.remove('active');
   if (ultVideo.getAttribute('src') !== src) {
     ultVideo.src = src;
   }
@@ -2076,18 +2160,23 @@ function canStartBlock(p) {
   if (
     rallyPhase !== 'playing' ||
     !p.onGround ||
-    Math.abs(p.x - NET_X) >= 115 ||
-    ball.lastHitBy === p.side ||
+    Math.abs(p.x - NET_X) >= 145 ||
     p.state === 'dive' || p.state === 'recover' || p.state === 'broken'
   ) {
     return false;
   }
   // 排球規則不可攔發球
   if (ball.isServeAceCandidate) return false;
-  // 若是對方送過來的探頭球，或非重扣球已越過球網進入我方半場，優先讓玩家直接起跳扣殺而非被迫攔網
+  // 若是對方送過來的探頭球，優先讓玩家直接起跳扣殺而非被迫攔網
   if (ball.isOverpass) return false;
-  const ballAlreadyOnMySide = p.side === 'L' ? (ball.x < NET_X - 18) : (ball.x > NET_X + 18);
-  if (ballAlreadyOnMySide && !ball.isSpike) return false;
+
+  // 若球已經飛到對方半場，即使對手尚未觸球也允許提早蓄力準備攔網
+  const ballOnOppSide = p.side === 'L' ? (ball.x > NET_X + 12) : (ball.x < NET_X - 12);
+  if (ball.lastHitBy === p.side && !ballOnOppSide) return false;
+
+  // 只有在非重扣球已經深入我方半場時，才切換回扣球起跳
+  const ballDeepOnMySide = p.side === 'L' ? (ball.x < NET_X - 75) : (ball.x > NET_X + 75);
+  if (ballDeepOnMySide && !ball.isSpike) return false;
   return true;
 }
 
@@ -2320,7 +2409,11 @@ function endSpikeOrServeCharge() {
     blockCharge.active = false;
     blockCharge.time = 0;
     blockCharge.ratio = 0;
-    if (gameMode === 'play' && canStartBlock(player)) {
+    const canFinishBlock =
+      rallyPhase === 'playing' &&
+      player.onGround &&
+      player.state !== 'dive' && player.state !== 'recover' && player.state !== 'broken';
+    if (gameMode === 'play' && canFinishBlock) {
       // 根據跳躍力(jumpVel)與蓄力比例決定起跳高度（最低 45%，最高 80%）
       const jumpMul = 0.45 + ratio * 0.35;
       player.vx = 0;
@@ -2394,6 +2487,7 @@ function createPlayer(x, side, cfg) {
     shortsColor: cfg.shortsColor,
     accent: cfg.accent,
     hairColor: cfg.hairColor || null,
+    spikyHairColor: cfg.spikyHairColor || null,
     noGear: !!cfg.noGear,
     kneePadColor: cfg.kneePadColor || null,
     sleeveColor: cfg.sleeveColor || null,
@@ -2452,6 +2546,7 @@ function applyCharConfig(p, cfg) {
   p.shortsColor = cfg.shortsColor;
   p.accent = cfg.accent;
   p.hairColor = cfg.hairColor || null;
+  p.spikyHairColor = cfg.spikyHairColor || null;
   p.noGear = !!cfg.noGear;
   p.kneePadColor = cfg.kneePadColor || null;
   p.sleeveColor = cfg.sleeveColor || null;
@@ -2536,6 +2631,8 @@ function resetTouchRule() {
   ball.isFattyDrop = false;
   ball.isStuffBlock = false;
   ball.blockerName = '';
+  ball.isOikawaSet = false;
+  ball.isOikawaServe = false;
   ball.trailStyle = 'default';
 }
 
@@ -2587,13 +2684,18 @@ function recordBallTouch(p, isBlock = false) {
   return true;
 }
 
+const lastGuardSig = {};
 function updateGuardUI() {
   const setBar = (p, fillEl, textEl) => {
     const maxG = p.derived.maxGuard;
     const g = Math.round(p.guard);
+    const key = fillEl.id;
+    const sig = `${g}/${maxG}`;
+    if (lastGuardSig[key] === sig) return;
+    lastGuardSig[key] = sig;
     const pct = Math.max(0, Math.min(100, (g / maxG) * 100));
     fillEl.style.width = `${pct}%`;
-    textEl.textContent = `${g}/${maxG}`;
+    textEl.textContent = sig;
     fillEl.classList.toggle('low', pct < 35);
   };
   setBar(player, guardLFill, guardLText);
@@ -2677,7 +2779,7 @@ function willClearNet(sx, sy, vx, vy, spin, dirToNet, clearance = 6) {
   let x = sx, y = sy, cvx = vx, cvy = vy, cspin = spin;
   const netHalfW = 7;
 
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 320; i++) {
     const topspin = cvx * cspin;
     const pastNet = (dirToNet > 0 && x > NET_X) || (dirToNet < 0 && x < NET_X);
     const lateDropBonus = pastNet ? 1.35 : 0.25;
@@ -2758,7 +2860,10 @@ function evaluateSpikeContext(p) {
   const distToNet = (NET_X - p.x) * dirToNet;
   const aboveNet = (NET_TOP_Y - ball.r) - ball.y;
   const inRange = dist < 102 && dx > -70 && dx < 106;
-  const canVertical = inRange && distToNet <= 198 && aboveNet >= 28 && dx >= 16 && dy <= 28 && jumpRatio >= 0.25;
+  const isBrute = p.id === 'brute';
+  const canVertical = isBrute
+    ? (inRange && distToNet <= 245 && aboveNet >= 12 && dx >= 4 && dy <= 38 && jumpRatio >= 0.18)
+    : (inRange && distToNet <= 198 && aboveNet >= 28 && dx >= 16 && dy <= 28 && jumpRatio >= 0.25);
   return { dirToNet, hx, hy, dx, dy, dist, jumpRatio, distToNet, aboveNet, inRange, canVertical };
 }
 
@@ -2790,7 +2895,7 @@ function resetRally(scorer, fullReset = false) {
   cpuServeTimer = 0.72;
   const aiServer = serverSide === 'L' ? teamL[0] : teamR[0];
   const jumpServeChance =
-    aiServer.id === 'nishida' ? 0.95 :
+    (aiServer.id === 'nishida' || aiServer.id === 'oikawa') ? 0.95 :
     (aiServer.id === 'leon' || aiServer.id === 'nikolov' || aiServer.id === 'mad_dog') ? 0.85 :
     aiServer.id === 'kusumoto' ? 0.50 :
     aiServer.id === 'fatty' ? 0.25 : 0.70;
@@ -2950,11 +3055,11 @@ function executeFloatServe(p) {
   const sx = isTossed ? ball.x : (p.x + dirToNet * 28);
   const sy = isTossed ? ball.y : (p.y - 88);
   const targetX = dirToNet > 0
-    ? (NET_X + 270 + Math.random() * 140)
-    : (NET_X - 270 - Math.random() * 140);
+    ? (NET_X + 380 + Math.random() * 220)
+    : (NET_X - 380 - Math.random() * 220);
   const dist = Math.abs(targetX - sx);
-  const flightT = Math.max(1.25, Math.min(1.75, dist / 610));
-  const vx = dirToNet * (dist / flightT) * 1.035;
+  const flightT = Math.max(1.35, Math.min(2.15, dist / 620));
+  const vx = dirToNet * (dist / flightT) * 1.045;
   const vy = ((GROUND_Y - ball.r - sy) - 0.5 * BALL_GRAVITY * flightT * flightT) / flightT;
   const spd = Math.hypot(vx, vy);
   const deg = (Math.atan2(vy, Math.abs(vx)) * 180) / Math.PI;
@@ -3071,7 +3176,7 @@ function triggerAction(p, act) {
       p.hasHitInState = false;
       p.assistTargetX = null;
       p.handTrail = [];
-      p.vx = dir * p.derived.diveSpeed;
+      p.vx = dir * p.derived.diveSpeed * (p.id === 'hinata' ? 1.16 : 1.0);
       p.vy = -232;
       p.onGround = false;
       spawnDust(p.x, GROUND_Y, 7, dir, 1.05);
@@ -3091,6 +3196,7 @@ function triggerAction(p, act) {
       const runDir = Math.sign(p.vx);
       const isFullApproach = approachMom >= 0.45;
       const canBoomJump =
+        (p.id === 'hinata' && moveRatio >= 0.42) ||
         (p.stats.reachCm >= 355 && moveRatio >= 0.55) ||
         (p.derived.vertCm >= 85 && moveRatio >= 0.78);
 
@@ -3101,7 +3207,7 @@ function triggerAction(p, act) {
       p.onGround = false;
       p.state = 'jump';
       p.stateTimer = 0;
-      p.takeoffAnim = isFullApproach ? 0.16 : 0.11;
+      p.takeoffAnim = isFullApproach ? 0.24 : 0.18;
       p.hasHitInState = false;
       p.hasSpikedInAir = false;
       p.isBoomJump = canBoomJump;
@@ -3174,7 +3280,7 @@ function updateEntity(p, moveVal, dt) {
       p.dustCooldown = 0.05;
     }
     if (p.stateTimer <= 0 && p.onGround) {
-      p.state = 'recover'; p.stateTimer = 0.22; p.vx = 0;
+      p.state = 'recover'; p.stateTimer = p.id === 'hinata' ? 0.11 : 0.22; p.vx = 0;
       spawnDust(p.x + p.facing * 20, GROUND_Y, 4, p.facing, 0.8);
     }
   } else if (p.state === 'recover' || p.state === 'broken') {
@@ -3277,7 +3383,7 @@ function updateEntity(p, moveVal, dt) {
     if (forwardSpeed > 90 && !p.isBackpedal) {
       // 實際移動速度越快，可累積的上限與速度越接近 1.0（滿額 +20%）
       const speedCap = Math.min(1, Math.max(0, (forwardSpeed - 90) / 420));
-      const gain = (forwardSpeed / 520) * dt * 1.45;
+      const gain = (forwardSpeed / 520) * dt * (p.id === 'hinata' ? 2.15 : 1.45);
       if (p.approachMomentum < speedCap) {
         p.approachMomentum = Math.min(speedCap, p.approachMomentum + gain);
       } else {
@@ -3307,8 +3413,17 @@ function updateEntity(p, moveVal, dt) {
     p.airTime = 0;
   }
   const prevXBeforeMove = p.x;
+  const prevYBeforeMove = p.y;
   p.x += p.vx * dt;
   p.y += p.vy * dt;
+  if (p.hasSpikeHandPos) {
+    const moveDx = p.x - prevXBeforeMove;
+    const moveDy = p.y - prevYBeforeMove;
+    p.prevSpikeHandX += moveDx;
+    p.prevSpikeHandY += moveDy;
+    p.spikeHandX += moveDx;
+    p.spikeHandY += moveDy;
+  }
   if (!p.onGround && (p.state === 'jump' || p.state === 'spike')) {
     p.airDriftDist += Math.abs(p.x - prevXBeforeMove);
   }
@@ -3420,6 +3535,7 @@ function checkBallHit(p) {
       if (isJumpServeHit) {
         // 端線外強力跳發：提高一點過網仰角並收斂上旋，避免過網前就墜網
         const isNishida = p.id === 'nishida';
+        const isOikawa = p.id === 'oikawa';
         const isFatty = p.id === 'fatty';
         const isLeon = p.id === 'leon';
         if (isFatty) {
@@ -3438,6 +3554,14 @@ function checkBallHit(p) {
           label = '重砲跳發!';
           color = '#ff4d4f';
           powerRating = (96 + jumpRatio * 24) * atkScale;
+        } else if (isOikawa) {
+          // 大王專屬：［殺人跳發］超高球速、急墜旋轉與破防威力
+          targetDeg = -3 + Math.max(0, moveAim) * 6;
+          totalSpeed = (1140 + jumpRatio * 265) * speedMul * 1.15;
+          spin = (48 + jumpRatio * 18) * 1.28;
+          label = '殺人跳發!!';
+          color = '#12b886';
+          powerRating = (98 + jumpRatio * 24) * atkScale * 1.24;
         } else {
           targetDeg = -4 + Math.max(0, moveAim) * 6;
           totalSpeed = (1110 + jumpRatio * 260) * speedMul * (isNishida ? 1.12 : 1.04);
@@ -3446,7 +3570,14 @@ function checkBallHit(p) {
           color = isNishida ? '#ff6b00' : '#ff922b';
           powerRating = (88 + jumpRatio * 22) * atkScale * (isNishida ? 1.18 : 1.0);
         }
-        p.spikeAngleBias = 0.25;
+        // 高點跳發：擊球點足夠高於網口時，直接朝對面場地往下轟，不再先平飛再下墜
+        if (!isFatty && aboveNet >= 35) {
+          const directDownDeg = Math.min(18, Math.max(5, (aboveNet - 20) * 0.14)) + Math.max(0, moveAim) * 5;
+          targetDeg = Math.max(targetDeg, directDownDeg);
+          p.spikeAngleBias = 0.42;
+        } else {
+          p.spikeAngleBias = 0.25;
+        }
         rallyPhase = 'playing';
       }
  else if (canVertical) {
@@ -3485,12 +3616,13 @@ function checkBallHit(p) {
         p.spikeAngleBias = 0.14;
       }
 
-      // 空中橫移距離轉換為額外扣球力量（最多累積 160px，最高 +18% 球速與 +26% 威力）
+      // 空中橫移距離轉換為額外扣球力量（小太陽「咚！」音爆飛躍享有更高飛扣倍率）
       const airDriftRatio = Math.min(1, (p.airDriftDist || 0) / 160);
       if (airDriftRatio > 0) {
-        totalSpeed *= (1 + airDriftRatio * 0.18);
-        powerRating *= (1 + airDriftRatio * 0.26);
-        spin *= (1 + airDriftRatio * 0.12);
+        const isHinata = p.id === 'hinata';
+        totalSpeed *= (1 + airDriftRatio * (isHinata ? 0.28 : 0.18));
+        powerRating *= (1 + airDriftRatio * (isHinata ? 0.36 : 0.26));
+        spin *= (1 + airDriftRatio * (isHinata ? 0.18 : 0.12));
       }
 
       // Boom Jump 音爆起跳額外扣球加成
@@ -3590,8 +3722,11 @@ function checkBallHit(p) {
       ball.isFloat = false;
       ball.spikePower = powerRating;
       ball.noTouchSpike = ball.isSpike || isJumpServeHit;
+      const wasOikawaSet = !isJumpServeHit && !!ball.isOikawaSet;
+      ball.isOikawaSet = false;
       ball.isServeAceCandidate = isJumpServeHit;
       ball.isNishidaServe = isJumpServeHit && p.id === 'nishida';
+      ball.isOikawaServe = isJumpServeHit && p.id === 'oikawa';
       ball.machDist = 0;
       ball.squash = 1.0; // 扣球瞬間將球狠狠拍扁在手上
       ball.squashAngle = Math.atan2(ball.vy, ball.vx);
@@ -3607,7 +3742,9 @@ function checkBallHit(p) {
       spikePointHudEl.textContent = `擊球點：${who}${actionTag} ${contactCm} cm（網高 ${NET_HEIGHT_CM}cm）`;
       updateSubStatsUI();
 
-      const isPerfect = ctxHit.dist < 46 && dy >= -14 && dy <= 24;
+      const isPerfect = wasOikawaSet
+        ? (ctxHit.dist < 66 && dy >= -22 && dy <= 34)
+        : (ctxHit.dist < 46 && dy >= -14 && dy <= 24);
       if (isPerfect) {
         ball.vx *= 1.08;
         ball.vy *= 1.08;
@@ -3617,6 +3754,13 @@ function checkBallHit(p) {
         updateSubStatsUI();
         label = 'PERFECT!';
         color = '#ffe066';
+      }
+      if (wasOikawaSet) {
+        ball.vx *= 1.15;
+        ball.vy *= 1.15;
+        ball.spikePower *= 1.15;
+        label = isPerfect ? '100% PERFECT!' : '100% 潛能爆發!';
+        color = '#12b886';
       }
 
       if (wasOverpass) {
@@ -3822,6 +3966,28 @@ function checkBallHit(p) {
         updateSubStatsUI();
       }
 
+      // 小太陽專屬技能：［怪人快攻］3 米線內起跳扣球加速且更貼網急墜，配合低球快攻額外增傷
+      if (p.id === 'hinata' && !isJumpServeHit && distToNet <= ATTACK_LINE_DIST + 20) {
+        const isQuickSet = p.lastSetPeakY > GROUND_Y - 380;
+        const quickMul = isQuickSet ? 1.14 : 1.07;
+        ball.vx *= quickMul;
+        ball.vy = ball.vy * quickMul + (isQuickSet ? 110 : 55);
+        ball.spin *= 1.18;
+        ball.spikePower += isQuickSet ? 26 : 14;
+        label = isQuickSet ? '怪人快攻!!' : '極速快攻!';
+        color = '#ff7b00';
+      }
+
+      // 暴徒專屬技能：［垂直釘地］網前高點扣球極速強化與接近垂直釘地板線路
+      if (p.id === 'brute' && !isJumpServeHit && (isVertical || (distToNet <= 255 && aboveNet >= 10))) {
+        const boostMul = isVertical ? 1.14 : 1.08;
+        ball.vx *= isVertical ? 0.94 : boostMul;
+        ball.vy = Math.max(ball.vy * boostMul + (isVertical ? 220 : 120), isVertical ? 960 : 620);
+        ball.spikePower += isVertical ? 36 : 22;
+        label = isVertical ? '垂直釘地!!' : '暴徒重壓!';
+        color = '#ff3b3b';
+      }
+
       // AI 技能結算後最終界內校準（避免觸發 PERFECT 或角色技能增傷後直接轟出底線）
       if (p.isAI && !ball.isFattyDrop) {
         const safeMargin = isJumpServeHit ? 52 : 38;
@@ -3860,14 +4026,11 @@ function checkBallHit(p) {
           ball.vy = fixSol.vy;
           ball.spin = fixSol.sp;
         }
-        ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * (isJumpServeHit ? SERVE_KMH_FACTOR : KMH_FACTOR));
-        if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
-        updateSubStatsUI();
-      } else if (isJumpServeHit) {
-        ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * SERVE_KMH_FACTOR);
-        if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
-        updateSubStatsUI();
       }
+      const kmhFactor = isJumpServeHit ? SERVE_KMH_FACTOR : KMH_FACTOR;
+      ball.spikeKmh = Math.round(Math.hypot(ball.vx, ball.vy) * kmhFactor);
+      if (ball.spikeKmh > bestSpikeKmh) bestSpikeKmh = ball.spikeKmh;
+      updateSubStatsUI();
       const finalKmh = ball.spikeKmh;
       const isMangaBW = p.id === 'mad_dog';
       const whoTag = p.name;
@@ -4040,17 +4203,42 @@ function checkBallHit(p) {
         const dySet = targetHitY - ball.y;
         const discSet = setVy * setVy + 2 * BALL_GRAVITY * dySet;
         const flightT = discSet > 0 ? Math.max(0.75, (-setVy + Math.sqrt(discSet)) / BALL_GRAVITY) : 1.35;
-        ball.vx = Math.max(-520, Math.min(520, (setDx / flightT) * 1.03));
-        ball.vy = setVy;
-        ball.spin = 0;
-        spawnCallout(
-          p.x,
-          p.y - 98,
-          'TOSS!',
-          settingForFatty ? '#ffe066' : '#74c0fc',
-          setLabel
-        );
+        const canOikawaDump =
+          p.id === 'oikawa' &&
+          p.isAI &&
+          Math.abs(NET_X - ball.x) < 165 &&
+          ball.y < NET_TOP_Y + 115 &&
+          Math.random() < 0.30;
+
+        if (canOikawaDump) {
+          // 大王專屬：［二次進攻］網前直接輕吊／快扣偷襲對手空檔
+          const dumpSpd = 540 + Math.random() * 110;
+          const sol = solveNetSafeAngle(ball.x, ball.y, -26, dumpSpd, 16, dirToNet, speedMul);
+          ball.vx = sol.vx;
+          ball.vy = sol.vy;
+          ball.spin = sol.sp;
+          ball.isOikawaSet = false;
+          spawnCallout(p.x, p.y - 102, '二次進攻!', '#12b886', 'SETTER DUMP');
+        } else {
+          ball.vx = Math.max(-520, Math.min(520, (setDx / flightT) * setVxMul));
+          ball.vy = setVy;
+          ball.spin = 0;
+          if (p.id === 'oikawa') {
+            ball.isOikawaSet = true;
+            spawnCallout(p.x, p.y - 102, '100% TOSS!', '#12b886', '潛能引出 +15%');
+          } else {
+            ball.isOikawaSet = false;
+            spawnCallout(
+              p.x,
+              p.y - 98,
+              'TOSS!',
+              settingForFatty ? '#ffe066' : '#74c0fc',
+              setLabel
+            );
+          }
+        }
       } else {
+        ball.isOikawaSet = false;
         const isPlayerOverpass = (p === player && recvQuality === 'poor' && Math.random() < 0.65);
         const isAiOverpass = (p.isAI && incomingKmh >= 98 && p.id !== 'kusumoto' && p.id !== 'fatty' && Math.random() < 0.34);
 
@@ -4182,14 +4370,15 @@ function checkBallHit(p) {
     !p.hasSpikedInAir &&
     ball.lastHitBy !== p.side &&
     rallyPhase === 'playing' &&
-    Math.abs(p.x - NET_X) < 115
+    Math.abs(p.x - NET_X) < 150
   ) {
     const mode = p.blockMode || 'neutral';
     const isLeon = p.id === 'leon';
-    // 硬攔網手伸過網到對面場地封蓋，萊昂額外享有長臂展前伸與高度優勢
-    const reachX = (mode === 'hard' ? 46 : (mode === 'soft' ? 14 : 22)) + (isLeon ? 10 : 0);
+    const isBrute = p.id === 'brute';
+    // 硬攔網手伸過網到對面場地封蓋，萊昂與暴徒額外享有前伸與攔網高度優勢
+    const reachX = (mode === 'hard' ? 46 : (mode === 'soft' ? 14 : 22)) + (isLeon ? 10 : 0) + (isBrute ? 12 : 0);
     const bx = p.x + dirToNet * reachX;
-    const by = p.y - (114 + (isLeon ? 14 : 0));
+    const by = p.y - (114 + (isLeon ? 14 : 0) + (isBrute ? 16 : 0));
     const seg = distToSegment(bx, by, ball.prevX, ball.prevY, ball.x, ball.y);
     const hitRadius = mode === 'hard' ? 76 : (mode === 'soft' ? 72 : 68);
 
@@ -4256,8 +4445,9 @@ function checkBallHit(p) {
         spawnHitRing(seg.cx, seg.cy, '#51cf66', true);
         sfx.receive(Math.max(70, incomingKmh), seg.cx);
       } else if (mode === 'hard') {
-        // 硬攔網（搖桿向右）：手伸到對面封蓋，依雙方 ATK 差距判定是否被打穿
-        const breakChance = ball.isSpike ? Math.max(0.08, Math.min(0.88, 0.28 + atkDiff * 0.012)) : 0.04;
+        // 硬攔網（搖桿向右）：手伸到對面封蓋，依雙方 ATK 差距判定是否被打穿（暴徒極難被打穿）
+        const baseBreak = ball.isSpike ? Math.max(0.08, Math.min(0.88, 0.28 + atkDiff * 0.012)) : 0.04;
+        const breakChance = isBrute ? Math.max(0.03, baseBreak * 0.35) : baseBreak;
         const isBrokenThrough = Math.random() < breakChance;
 
         if (isBrokenThrough) {
@@ -4944,8 +5134,9 @@ function updateBall(dt) {
 
   if (rallyPhase === 'serve_ready') {
     const srv = serverSide === 'L' ? teamL[0] : teamR[0];
+    const chargeDip = (srv === player && serveCharge.active) ? smoothstep(0, 1, serveCharge.ratio) * 18 : 0;
     ball.x = srv.x + srv.facing * 24;
-    ball.y = srv.y - 68 + Math.sin(srv.animTime * 4.2) * 2.2;
+    ball.y = srv.y - 68 + chargeDip + Math.sin(srv.animTime * 4.2) * 2.2;
     ball.prevX = ball.x; ball.prevY = ball.y;
     ball.trail = [];
     return;
@@ -5004,7 +5195,7 @@ function updateBall(dt) {
       const isJumpServe = !isToss && ball.isServeAceCandidate && ball.isSpike;
 
       if (isJumpServe) {
-        if (ball.isNishidaServe) {
+        if (ball.isNishidaServe || ball.isOikawaServe) {
           // 西田沒智跳發專屬：過網前極平直高速，過網後無上限鬼旋急墜
           const t = Math.max(0, Math.min(1, (distPastNet + 20) / 240));
           const smooth = t * t * (3 - 2 * t);
@@ -5035,7 +5226,7 @@ function updateBall(dt) {
     let floatAccY = 0;
     if (ball.isFloat && rallyPhase === 'playing') {
       ball.floatPhase += subDt;
-      floatAccY = Math.sin(ball.floatPhase * 16) * 440;
+      floatAccY = Math.cos(ball.floatPhase * 16) * 420;
     }
 
     const effGravity = isToss ? BALL_GRAVITY * 0.65 : BALL_GRAVITY;
@@ -5386,6 +5577,17 @@ function getTargetPoseAngles(p, opts = {}) {
       lUArm: 0.45, lFArm: -0.35, lWrist: -0.1,
       rUArm: 0.55, rFArm: -0.45, rWrist: -0.1
     };
+    if (p === player && serveCharge.active) {
+      const k = smoothstep(0, 1, serveCharge.ratio);
+      const tremor = serveCharge.ratio > 0.72 ? Math.sin(t * 36) * 0.022 : 0;
+      const serveChargePose = {
+        torso: -1.06 + tremor, spineBend: -4.5,
+        lThigh: 1.12, lShin: 2.38, rThigh: 0.78, rShin: 2.12,
+        lUArm: 0.86, lFArm: 0.25, lWrist: 0.10,
+        rUArm: 0.94, rFArm: 0.18, rWrist: 0.10
+      };
+      return blendPoses(holdPose, serveChargePose, k);
+    }
     if (p.state === 'idle') return holdPose;
   }
 
@@ -5397,6 +5599,20 @@ function getTargetPoseAngles(p, opts = {}) {
     lUArm: 0.92 + breath * 0.03, lFArm: 0.36 + breath * 0.02, lWrist: -0.08,
     rUArm: 1.04 + breath * 0.03, rFArm: 0.44 + breath * 0.02, rWrist: -0.08
   };
+
+  // 網前蓄力攔網深蹲姿勢：重心隨蓄力壓低，雙手收在胸前準備垂直起跳
+  if (!opts.isPreview && p === player && blockCharge.active && rallyPhase === 'playing' && p.onGround) {
+    const k = smoothstep(0, 1, blockCharge.ratio);
+    const tremor = blockCharge.ratio > 0.75 ? Math.sin(t * 38) * 0.028 : 0;
+    const blockChargePose = {
+      torso: -0.92 + tremor, spineBend: -6.5,
+      lThigh: 0.92, lShin: 2.52,
+      rThigh: 0.68, rShin: 2.34,
+      lUArm: 1.52, lFArm: -0.28, lWrist: -0.35,
+      rUArm: 1.62, rFArm: -0.36, rWrist: -0.35
+    };
+    return blendPoses(idlePose, blockChargePose, k);
+  }
 
   if (p.state === 'idle' || p.state === 'run') {
     // 急煞／反轉制動姿勢：前腳蹬地卡住、身體微後仰抵抗慣性、雙臂大幅往後甩維持張力
@@ -5502,30 +5718,30 @@ function getTargetPoseAngles(p, opts = {}) {
 
   if (p.state === 'jump') {
     if (p.takeoffAnim > 0) {
-      // 依 takeoffAnim 進度拆分：0~0.5 雙臂往後往上大力拉起蓄力，0.5~1.0 雙臂爆甩往前上方起跳
-      const dur = Math.abs(p.vx) > 0 ? 0.16 : 0.11;
+      // 依 takeoffAnim 進度拆分：0~0.42 雙臂大力往後上方拉滿，0.42~1.0 雙臂爆甩往前上方高舉起跳
+      const dur = Math.abs(p.vx) > 0 ? 0.24 : 0.18;
       const prog = Math.max(0, Math.min(1, 1 - p.takeoffAnim / dur));
 
-      // 第一段：蹲低壓身，雙手大幅往後上方拉（接近水平後上方 -2.55 / 3.7 rad 方向）
+      // 第一段：深蹲壓低重心，雙手大力向後上方拉滿
       const backPullPose = {
-        torso: -0.76, spineBend: -12.0,
-        lThigh: 0.86, lShin: 2.48, rThigh: 0.62, rShin: 2.34,
-        lUArm: -2.62, lFArm: -2.48, lWrist: -0.55,
-        rUArm: -2.56, rFArm: -2.42, rWrist: -0.55
+        torso: -0.62, spineBend: -15.0,
+        lThigh: 0.78, lShin: 2.58, rThigh: 0.56, rShin: 2.44,
+        lUArm: -2.42, lFArm: -2.35, lWrist: -0.65,
+        rUArm: -2.36, rFArm: -2.28, rWrist: -0.65
       };
 
-      // 第二段：蹬地展體，雙手大力往前上方甩高帶起身體
+      // 第二段：蹬地展體，雙手高高甩至頭頂上方帶起身體
       const upwardSwingPose = {
-        torso: -1.38, spineBend: 8.5,
-        lThigh: 1.56, lShin: 1.92, rThigh: 1.38, rShin: 1.78,
-        lUArm: -1.28, lFArm: -1.42, lWrist: -0.22,
-        rUArm: -1.22, rFArm: -1.36, rWrist: -0.22
+        torso: -1.48, spineBend: 11.0,
+        lThigh: 1.62, lShin: 1.88, rThigh: 1.44, rShin: 1.74,
+        lUArm: -1.52, lFArm: -1.58, lWrist: -0.18,
+        rUArm: -1.48, rFArm: -1.54, rWrist: -0.18
       };
 
-      if (prog < 0.45) {
-        return blendPoses(backPullPose, upwardSwingPose, smoothstep(0.0, 0.45, prog) * 0.18);
+      if (prog < 0.42) {
+        return blendPoses(backPullPose, upwardSwingPose, smoothstep(0.0, 0.42, prog) * 0.12);
       }
-      return blendPoses(backPullPose, upwardSwingPose, smoothstep(0.45, 1.0, prog));
+      return blendPoses(backPullPose, upwardSwingPose, smoothstep(0.42, 1.0, prog));
     }
 
     // 僅在主動攔網起跳時才切換為雙手高舉的攔網動作，扣球起跳靠近球網不強制切換
@@ -5577,6 +5793,9 @@ function getTargetPoseAngles(p, opts = {}) {
     const isNishida = p.id === 'nishida';
     const isNikolov = p.id === 'nikolov';
     const isKusumoto = p.id === 'kusumoto';
+    const isHinata = p.id === 'hinata';
+    const isOikawa = p.id === 'oikawa';
+    const isBrute = p.id === 'brute';
     const isMadDog = p.id === 'mad_dog';
     const isFatty = p.id === 'fatty';
     const isCustom = p.id === 'custom';
@@ -5628,6 +5847,30 @@ function getTargetPoseAngles(p, opts = {}) {
           lThigh: 1.54, lShin: 3.36, rThigh: 1.88, rShin: 3.24,
           lUArm: -0.38, lFArm: -0.26, lWrist: 0.34,
           rUArm: 2.86, rFArm: -1.18, rWrist: -0.78
+        }
+      : isHinata
+      ? {
+          // 小太陽拉弓扣球姿勢：脊椎反弓、前導左手伸直上抬引導、右手向後拉滿、雙膝向後蜷曲
+          torso: -2.08, spineBend: 28.0,
+          lThigh: 1.62, lShin: 3.45, rThigh: 1.92, rShin: 3.32,
+          lUArm: -1.08, lFArm: -1.36, lWrist: 0.12,
+          rUArm: 2.82, rFArm: -1.32, rWrist: -0.55
+        }
+      : isOikawa
+      ? {
+          // 大王拉弓發球／扣球姿勢：扭腰反弓、前導左手打直指向高空、右肘向後拉開、雙腿向後曲起騰空
+          torso: -2.18, spineBend: 32.0,
+          lThigh: 1.78, lShin: 3.68, rThigh: 2.15, rShin: 3.55,
+          lUArm: -0.92, lFArm: -0.92, lWrist: -0.10,
+          rUArm: 2.52, rFArm: -1.68, rWrist: -0.45
+        }
+      : isBrute
+      ? {
+          // 暴徒高壓迫感「上引臂」：挺胸微反弓、前導左手直指球點、右大臂高高舉過頭後上方蓄力劈扣
+          torso: -2.04, spineBend: 24.0,
+          lThigh: 1.66, lShin: 3.36, rThigh: 1.98, rShin: 3.22,
+          lUArm: -0.68, lFArm: -0.56, lWrist: -0.15,
+          rUArm: -2.28, rFArm: -1.72, rWrist: 1.11
         }
       : isCustom
       ? {
@@ -5689,6 +5932,9 @@ function getTargetPoseAngles(p, opts = {}) {
     const isNishida = p.id === 'nishida';
     const isNikolov = p.id === 'nikolov';
     const isKusumoto = p.id === 'kusumoto';
+    const isHinata = p.id === 'hinata';
+    const isOikawa = p.id === 'oikawa';
+    const isBrute = p.id === 'brute';
     const isMadDog = p.id === 'mad_dog';
     const isFatty = p.id === 'fatty';
     const isCustom = p.id === 'custom';
@@ -5740,6 +5986,30 @@ function getTargetPoseAngles(p, opts = {}) {
           lThigh: 1.56, lShin: 3.38, rThigh: 1.90, rShin: 3.26,
           lUArm: -0.38, lFArm: -0.26, lWrist: 0.34,
           rUArm: 2.86, rFArm: -1.18, rWrist: -0.78
+        }
+      : isHinata
+      ? {
+          // 小太陽蓄力起手（與 bowPose 對齊）
+          torso: -2.10, spineBend: 29.0,
+          lThigh: 1.64, lShin: 3.48, rThigh: 1.94, rShin: 3.35,
+          lUArm: -1.08, lFArm: -1.36, lWrist: 0.12,
+          rUArm: 2.82, rFArm: -1.32, rWrist: -0.55
+        }
+      : isOikawa
+      ? {
+          // 大王蓄力起手（與 bowPose 對齊）
+          torso: -2.20, spineBend: 33.0,
+          lThigh: 1.80, lShin: 3.70, rThigh: 2.18, rShin: 3.58,
+          lUArm: -0.92, lFArm: -0.92, lWrist: -0.10,
+          rUArm: 2.52, rFArm: -1.68, rWrist: -0.45
+        }
+      : isBrute
+      ? {
+          // 暴徒上引臂蓄力起手（與 bowPose 對齊）
+          torso: -2.06, spineBend: 25.0,
+          lThigh: 1.68, lShin: 3.38, rThigh: 2.00, rShin: 3.24,
+          lUArm: -0.68, lFArm: -0.56, lWrist: -0.15,
+          rUArm: -2.28, rFArm: -1.72, rWrist: 1.11
         }
       : isCustom
       ? {
@@ -5816,7 +6086,7 @@ function getTargetPoseAngles(p, opts = {}) {
       : blendPoses(contactPose, followPose, smoothstep(0.45, 1.0, prog));
 
     const sweepS = smoothstep(0, 1, prog);
-    const uStart = isNishida ? -3.08 : -2.65;
+    const uStart = isNishida ? -3.08 : (isBrute ? -2.28 : -2.65);
     const uEnd = 1.28 + bias * 0.18;
     const smoothUArm = lerp(uStart, uEnd, sweepS);
 
@@ -6141,7 +6411,7 @@ function drawStickman(targetCtx, p, dt, opts = {}) {
     targetCtx.fill();
   } else {
     // 後髮與頂髮銳利剪影
-    targetCtx.fillStyle = p.shortsColor;
+    targetCtx.fillStyle = p.spikyHairColor || p.shortsColor;
     targetCtx.beginPath();
     targetCtx.moveTo(-BONE.headR * 0.95, 2.0);
     targetCtx.lineTo(-BONE.headR - 4.2, -0.8);
@@ -6920,13 +7190,13 @@ function updateAndDrawPreview(dt) {
   } else if (previewTimer < 2.84) {
     previewActor.state = 'spike'; previewActor.hasSpikedInAir = true; previewActor.spikeAngleBias = 0.62;
     const st = previewTimer - 2.48;
-    previewActor.stateTimer = Math.max(0, 0.34 - st);
+    previewActor.stateTimer = Math.max(0, 0.26 - st);
     py = 206 + (st / 0.36) * 24;
     previewActor.vy = 160;
     showBall = true;
-    if (st < 0.092) { bx = 214; by = 66; }
+    if (st < 0.115) { bx = 214; by = 66; }
     else {
-      const ft = st - 0.092;
+      const ft = st - 0.115;
       bvx = 340 * previewActor.derived.atkSpeedMul;
       bvy = 1020 * previewActor.derived.atkSpeedMul;
       bx = 214 + ft * bvx * 0.92; by = 66 + ft * bvy * 0.92;
@@ -6956,8 +7226,8 @@ function updateAndDrawPreview(dt) {
 
   drawStickman(pCtx, previewActor, dt, { x: 152, y: py, scale: 1.40, isPreview: true });
 
-  if (previewTimer >= 2.57 && previewTimer < 2.76) {
-    const k = (previewTimer - 2.57) / 0.19;
+  if (previewTimer >= 2.595 && previewTimer < 2.785) {
+    const k = (previewTimer - 2.595) / 0.19;
     pCtx.save(); pCtx.strokeStyle = previewActor.accent; pCtx.globalAlpha = 1 - k;
     pCtx.lineWidth = 4 * (1 - k * 0.5); pCtx.beginPath(); pCtx.arc(214, 66, 12 + k * 44, 0, Math.PI * 2); pCtx.stroke();
     pCtx.restore();
@@ -7051,7 +7321,41 @@ function updateCamera(dt) {
   camY += (targetY - camY) * kPos;
 }
 
+let sceneGrads = null;
+function getSceneGrads() {
+  if (sceneGrads) return sceneGrads;
+  const bg = ctx.createLinearGradient(0, -480, 0, GROUND_Y);
+  bg.addColorStop(0, '#0a101d');
+  bg.addColorStop(0.48, '#16243b');
+  bg.addColorStop(0.84, '#243a56');
+  bg.addColorStop(1, '#2f4969');
+
+  const beam = ctx.createLinearGradient(0, -240, 0, GROUND_Y);
+  beam.addColorStop(0, 'rgba(255, 248, 220, 0.14)');
+  beam.addColorStop(0.65, 'rgba(255, 240, 200, 0.045)');
+  beam.addColorStop(1, 'rgba(255, 240, 200, 0.0)');
+
+  const out = ctx.createLinearGradient(0, GROUND_Y, 0, H + 160);
+  out.addColorStop(0, '#1e5b7a');
+  out.addColorStop(0.45, '#15425c');
+  out.addColorStop(1, '#0d2b3d');
+
+  const floor = ctx.createLinearGradient(0, GROUND_Y, 0, H + 160);
+  floor.addColorStop(0, '#e89d58');
+  floor.addColorStop(0.38, '#cc7c3c');
+  floor.addColorStop(1, '#8c4b1e');
+
+  const floorGlow = ctx.createRadialGradient(NET_X, GROUND_Y + 34, 40, NET_X, GROUND_Y + 34, 460);
+  floorGlow.addColorStop(0, 'rgba(255, 245, 210, 0.22)');
+  floorGlow.addColorStop(0.55, 'rgba(255, 230, 175, 0.06)');
+  floorGlow.addColorStop(1, 'rgba(255, 230, 175, 0.0)');
+
+  sceneGrads = { bg, beam, out, floor, floorGlow };
+  return sceneGrads;
+}
+
 function draw(dt) {
+  const grads = getSceneGrads();
   if (bCtx) bCtx.clearRect(0, 0, vw, vh);
   ctx.save();
   ctx.fillStyle = '#0d1320';
@@ -7071,12 +7375,7 @@ function draw(dt) {
   const fullW = rightEdge - leftEdge;
 
   // 體育館背景漸層（深靛藍 -> 霧灰藍，拉開人物與球體對比）
-  const bgGrad = ctx.createLinearGradient(0, topEdge, 0, GROUND_Y);
-  bgGrad.addColorStop(0, '#0a101d');
-  bgGrad.addColorStop(0.48, '#16243b');
-  bgGrad.addColorStop(0.84, '#243a56');
-  bgGrad.addColorStop(1, '#2f4969');
-  ctx.fillStyle = bgGrad;
+  ctx.fillStyle = grads.bg;
   ctx.fillRect(leftEdge, topEdge, fullW, GROUND_Y - topEdge);
 
   // 天花板鋼桁架與燈排
@@ -7117,11 +7416,7 @@ function draw(dt) {
 
   // 頂部聚光燈燈具與暖白光束
   for (const sx of [-120, 210, 520, 830, 1160]) {
-    const beam = ctx.createLinearGradient(sx, -240, sx, GROUND_Y);
-    beam.addColorStop(0, 'rgba(255, 248, 220, 0.14)');
-    beam.addColorStop(0.65, 'rgba(255, 240, 200, 0.045)');
-    beam.addColorStop(1, 'rgba(255, 240, 200, 0.0)');
-    ctx.fillStyle = beam;
+    ctx.fillStyle = grads.beam;
     ctx.beginPath();
     ctx.moveTo(sx - 34, -240);
     ctx.lineTo(sx + 34, -240);
@@ -7160,19 +7455,11 @@ function draw(dt) {
   }
 
   // 1. 場外 6 米區（高對比國際賽深青藍地墊）
-  const outGrad = ctx.createLinearGradient(0, GROUND_Y, 0, bottomEdge);
-  outGrad.addColorStop(0, '#1e5b7a');
-  outGrad.addColorStop(0.45, '#15425c');
-  outGrad.addColorStop(1, '#0d2b3d');
-  ctx.fillStyle = outGrad;
+  ctx.fillStyle = grads.out;
   ctx.fillRect(leftEdge, GROUND_Y, fullW, bottomEdge - GROUND_Y);
 
   // 2. 界內球場（溫暖楓木地板 + 聚光燈高光反射）
-  const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, bottomEdge);
-  floorGrad.addColorStop(0, '#e89d58');
-  floorGrad.addColorStop(0.38, '#cc7c3c');
-  floorGrad.addColorStop(1, '#8c4b1e');
-  ctx.fillStyle = floorGrad;
+  ctx.fillStyle = grads.floor;
   ctx.fillRect(COURT_LEFT, GROUND_Y, COURT_RIGHT - COURT_LEFT, bottomEdge - GROUND_Y);
 
   // 交錯木紋反光線
@@ -7186,11 +7473,7 @@ function draw(dt) {
   }
 
   // 球場中央聚光燈地板反光
-  const floorGlow = ctx.createRadialGradient(NET_X, GROUND_Y + 34, 40, NET_X, GROUND_Y + 34, 460);
-  floorGlow.addColorStop(0, 'rgba(255, 245, 210, 0.22)');
-  floorGlow.addColorStop(0.55, 'rgba(255, 230, 175, 0.06)');
-  floorGlow.addColorStop(1, 'rgba(255, 230, 175, 0.0)');
-  ctx.fillStyle = floorGlow;
+  ctx.fillStyle = grads.floorGlow;
   ctx.fillRect(COURT_LEFT, GROUND_Y, COURT_RIGHT - COURT_LEFT, bottomEdge - GROUND_Y);
 
   // 3. 球場標線：邊線、3 米攻擊線、端線、6 米外圍擋板
@@ -7342,6 +7625,7 @@ function draw(dt) {
   if (gameMode === 'play' && player.onGround && player.approachMomentum > 0.08) {
     const mom = Math.min(1, player.approachMomentum);
     const boomReady =
+      (player.id === 'hinata' && mom >= 0.42) ||
       (player.stats.reachCm >= 355 && mom >= 0.55) ||
       (player.derived.vertCm >= 85 && mom >= 0.78);
     const barW = 58, barH = 5;
@@ -7629,6 +7913,14 @@ function draw(dt) {
     bCtx.translate(vw / 2 + shakeX, vh / 2 + shakeY);
     bCtx.scale(effScale, effScale);
     bCtx.translate(-camX, -camY);
+    if (ball.isOikawaSet) {
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.02);
+      bCtx.strokeStyle = `rgba(18, 184, 134, ${0.55 + pulse * 0.4})`;
+      bCtx.lineWidth = 3.2;
+      bCtx.beginPath();
+      bCtx.arc(ball.x, ball.y, ball.r + 5 + pulse * 4, 0, Math.PI * 2);
+      bCtx.stroke();
+    }
     drawMikasaBall(bCtx, ball.x, ball.y, ball.r, ball.angle, ball.vx, ball.vy);
     bCtx.restore();
   }
@@ -7674,7 +7966,11 @@ function loop(now) {
         serveCharge.time = Math.min(serveCharge.maxTime, serveCharge.time + dt);
         serveCharge.ratio = serveCharge.time / serveCharge.maxTime;
       }
-      if (blockCharge.active && canStartBlock(player)) {
+      const canKeepBlockCharge =
+        rallyPhase === 'playing' &&
+        player.onGround &&
+        player.state !== 'dive' && player.state !== 'recover' && player.state !== 'broken';
+      if (blockCharge.active && canKeepBlockCharge) {
         blockCharge.time = Math.min(blockCharge.maxTime, blockCharge.time + dt);
         blockCharge.ratio = blockCharge.time / blockCharge.maxTime;
       } else if (blockCharge.active) {
